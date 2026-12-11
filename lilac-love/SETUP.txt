@@ -1,0 +1,49 @@
+LILAC LOVE MERCH STORE: putting it on your Google Site
+======================================================
+
+Google Sites can't hold a website's own files, so this folder is hosted for
+free somewhere else and then shown inside your Google Site with an embed.
+
+1. HOST THE FOLDER (free, GitHub Pages)
+   a. Sign in or make a free account at github.com.
+   b. Click "+" (top right) > New repository. Name it lilac-love, set it to
+      Public, and click Create repository.
+   c. On the new repository page, click "uploading an existing file".
+   d. Drag in everything INSIDE this folder (index.html, audio, fonts, img,
+      paper, vendor). Drag the contents, not the folder itself. Click
+      Commit changes.
+   e. Go to Settings > Pages. Under "Branch", pick main and / (root), then
+      click Save.
+   f. After a minute or two your store is live at:
+         https://YOUR-GITHUB-NAME.github.io/lilac-love/
+
+2. SHOW IT ON YOUR GOOGLE SITE
+   a. Open your site in Google Sites and go to the page for the store.
+   b. Insert > Embed > By URL. Paste the address from step 1f, choose
+      "Whole page", and click Insert.
+   c. Drag the embed box's edges so it fills the page width and is tall.
+      (Or use Insert > Embed > "Full page embed" to make the store fill
+      the whole page.)
+   d. Click Publish.
+
+3. OPTIONAL: SHARED HIGH SCORES AND HOME-PAGE MESSAGES
+   If you skip this, the game still works, but each visitor only sees their
+   own scores and messages.
+   a. Make a new Google Sheet (sheets.new) and name it "Lilac Run scores".
+   b. Extensions > Apps Script. Delete what's there and paste in everything
+      from apps-script.gs. Click Save.
+   c. Deploy > New deployment > the gear next to "Select type" > Web app.
+      Execute as: Me. Who has access: Anyone. Click Deploy and allow access.
+   d. Copy the Web app URL (it ends in /exec).
+   e. In index.html, find   const SHEET_URL = "";   and paste the URL
+      between the quotes. Upload the changed index.html to GitHub again
+      (Add file > Upload files) and commit.
+   Scores and messages then show in the "scores" tab of your Sheet. To
+   remove a message, clear its cell there.
+
+NOTES
+- Outside Claude there is no AI check. Names and messages go through your
+  word blocker only. The Sheet script checks them again, so people can't
+  get around it by editing the page.
+- To change anything later (reviews, prices, links), edit index.html and
+  upload it to GitHub again.
