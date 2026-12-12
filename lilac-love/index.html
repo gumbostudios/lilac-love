@@ -1628,7 +1628,7 @@ $("gmClose").addEventListener("click", () => dlg.close());
 dlg.addEventListener("click", e => { if (e.target === dlg) dlg.close(); });
 dlg.addEventListener("close", () => { if (st === "run") { st = "idle"; } cancelAnimationFrame(raf); duck = false; });
 reset(); draw();
-if (!store.get("lr-seen", false)) setTimeout(() => { if (!document.querySelector("dialog[open]")) { store.set("lr-seen", true); openGame(); } }, GAME.autoOpenSec * 1000);
+if (window.self === window.top && !store.get("lr-seen", false)) setTimeout(() => { if (!document.querySelector("dialog[open]")) { store.set("lr-seen", true); openGame(); } }, GAME.autoOpenSec * 1000);
 }
 </script>
 </body>
