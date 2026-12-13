@@ -35,6 +35,33 @@ input[type=range]{width:118px;accent-color:var(--red)}
   .bar{flex-direction:row;flex-wrap:wrap;justify-content:center}
   .grp{max-width:none}
 }
+
+/* GAME-STYLE CHROME (matches the Lilac Run pop-up) */
+:root{--cr:linear-gradient(160deg,#ff8a90 0%,#5a0610 9%,#000 22%,#2a2a2e 34%,#000 46%,#ff2a33 63%,#1a0003 72%,#000 84%,#ff5a62 100%)}
+.bar{gap:12px;padding:0 12px 12px;border:3.5px solid transparent;border-radius:16px;color:#000;background:linear-gradient(rgba(222,21,29,.95),rgba(222,21,29,.95)) padding-box,var(--cr) border-box;box-shadow:0 10px 40px rgba(20,0,2,.6)}
+.over .bar{box-shadow:0 10px 40px rgba(20,0,2,.6)}
+.hd{display:flex;align-items:center;gap:8px;height:44px;margin:0 -12px;padding:0 6px 0 12px;border-bottom:1.5px solid rgba(0,0,0,.55)}
+.hd b{flex:1;display:flex;align-items:center;gap:7px;font-size:14px;font-stretch:125%}
+.hd b svg{width:13px;height:12px;fill:#000}
+.lbl{color:#000;font-size:10px;letter-spacing:.06em}
+button{min-width:44px;min-height:40px;padding:4px 10px 2px;border-radius:12px;border:2px solid transparent;color:#ff4a52;font-size:10px;font-stretch:125%;text-shadow:0 0 6px rgba(255,10,20,.7);
+  background:radial-gradient(ellipse 80% 40% at 50% 10%,rgba(255,235,235,.3),transparent 70%) padding-box,linear-gradient(#1a1a1d,#000 60%,#160203) padding-box,var(--cr) border-box;box-shadow:0 2px 0 #000,0 3px 6px rgba(0,0,0,.6)}
+button:hover{color:#ff8a90;box-shadow:0 2px 0 #000,0 3px 6px rgba(0,0,0,.6)}
+button:active{transform:translateY(1px);box-shadow:0 1px 0 #000}
+button.on{color:#000;text-shadow:none;background:radial-gradient(ellipse 80% 40% at 50% 10%,rgba(255,255,255,.55),transparent 70%) padding-box,linear-gradient(#ff8a90,#ff2a33 55%,#b5000a) padding-box,var(--cr) border-box;box-shadow:inset 0 0 0 1px rgba(0,0,0,.35),0 0 10px rgba(255,10,20,.8)}
+button svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;filter:drop-shadow(0 0 3px rgba(255,10,20,.75))}
+button.on svg{filter:none}
+button svg .f{fill:currentColor;stroke:none}
+#tPen,#tBucket,#tEraser{min-width:44px;width:44px;height:44px;padding:0;display:grid;place-items:center}
+.x{min-width:0;width:44px;height:36px;padding:0;border-radius:9px;display:grid;place-items:center}
+.x svg{width:12px;height:12px;stroke:#ff3a44;stroke-width:2.4;filter:drop-shadow(0 0 2px #ff0a14)}
+.sw{border:0;box-shadow:inset 0 0 0 2px rgba(0,0,0,.55)}
+.sw.on{box-shadow:0 0 0 2px #000,0 0 0 4px #fff}
+input[type=range]{accent-color:#000}
+html:not(.over) .x{display:none}
+.grp{max-width:150px}
+#undo,#redo,#clear,#save{min-width:64px}
+@media (max-width:720px){.hd{flex:0 0 calc(100% + 24px)}.grp{max-width:none}.over .bar{gap:8px 14px;padding-bottom:10px}}
 </style>
 </head>
 <body>
@@ -43,10 +70,12 @@ input[type=range]{width:118px;accent-color:var(--red)}
   <p class="sub">Draw something. Fill it in. Save it.</p>
   <div class="pad">
     <div class="bar" role="toolbar" aria-label="Drawing tools">
+      <div class="hd"><b>Doodle <svg viewBox="0 0 40 36" aria-hidden="true"><path d="M20 35C8 26 1 19 1 11 1 5 6 1 11 1c4 0 7 2 9 5 2-3 5-5 9-5 5 0 10 4 10 10 0 8-7 15-19 24z"/></svg></b>
+        <button class="x" id="close" aria-label="Close doodle pad" title="Done"><svg viewBox="0 0 10 10"><path d="M2 2l6 6M8 2l-6 6"/></svg></button></div>
       <div class="grp"><span class="lbl">Tool</span>
-        <button id="tPen" class="on" aria-pressed="true">Pen</button>
-        <button id="tBucket" aria-pressed="false">Bucket</button>
-        <button id="tEraser" aria-pressed="false">Eraser</button>
+        <button id="tPen" class="on" aria-pressed="true" aria-label="Pen" title="Pen"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20l1.2-4.8L16 4.4 19.6 8 8.8 18.8z"/><path d="M13.8 6.6l3.6 3.6"/><path d="M4 20l4.8-1.2"/></svg></button>
+        <button id="tBucket" aria-pressed="false" aria-label="Bucket" title="Bucket"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10.5 3.5l8 8-6.8 6.8a2 2 0 0 1-2.8 0l-5.2-5.2a2 2 0 0 1 0-2.8z"/><path d="M4.2 11.8h14.3"/><path d="M7.5 2.5l3 3"/><path class="f" d="M21.2 15.6c0 1.4-.8 2.4-1.7 2.4s-1.7-1-1.7-2.4 1.7-3.4 1.7-3.4 1.7 2 1.7 3.4z"/></svg></button>
+        <button id="tEraser" aria-pressed="false" aria-label="Eraser" title="Eraser"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15.5 3.5l5 5L10 19H5.5l-3-3z"/><path d="M8.5 10.5l5 5"/><path d="M11 20.5h10"/></svg></button>
       </div>
       <div class="grp"><span class="lbl" id="szL">Size 8</span>
         <input id="size" type="range" min="2" max="60" value="8" aria-labelledby="szL">
@@ -72,6 +101,7 @@ input[type=range]{width:118px;accent-color:var(--red)}
 </div>
 <script>
 (() => {
+document.getElementById("close").addEventListener("click", () => { try { parent.postMessage({ type: "ll-doodle-close" }, "*"); } catch (e) {} });
 const OVER = new URLSearchParams(location.search).get("mode") === "over"; if (OVER) document.documentElement.classList.add("over"); let W = 1200, H = 900;
 const $ = id => document.getElementById(id);
 const paint = $("paint"), lines = $("lines"), stage = $("stage");
