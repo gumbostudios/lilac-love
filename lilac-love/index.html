@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<meta charset="utf-8"><script>(function(){var p=new URLSearchParams(location.search).get("part");if(p)document.documentElement.setAttribute("data-part",p)})();window.__llfb=function(){var h=document.querySelector(".hero"),s=document.getElementById("stage");if(!h||!s||h.classList.contains("ready")||window.__llv)return;var v=document.createElement("video");window.__llv=v;v.src="logo.webm";v.muted=true;v.loop=true;v.autoplay=true;v.playsInline=true;v.setAttribute("playsinline","");v.setAttribute("aria-hidden","true");v.style.cssText="position:absolute;inset:0;width:100%;height:100%;object-fit:contain;pointer-events:none";v.addEventListener("playing",function(){h.classList.add("ready")},{once:true});s.appendChild(v);if(v.play)v.play().catch(function(){})};setTimeout(function(){window.__llfb()},2500)</script><style>html[data-part=hero] body>:is(main,section,footer){display:none!important}html[data-part=hero] .hero{height:100vh;max-height:none}html[data-part=music] body>:is(header,main,#reviews,footer,.gm-pill){display:none!important}html[data-part=music] body{background:#000}html[data-part=hero] .cart{display:none!important}</style>
+<meta charset="utf-8"><script>(function(){var p=new URLSearchParams(location.search).get("part");if(p)document.documentElement.setAttribute("data-part",p)})();window.__llfb=function(){var h=document.querySelector(".hero"),s=document.getElementById("stage");if(!h||!s||h.classList.contains("ready")||window.__llv)return;var v=document.createElement("video");window.__llv=v;v.src="logo.webm";v.muted=true;v.loop=true;v.autoplay=true;v.playsInline=true;v.setAttribute("playsinline","");v.setAttribute("aria-hidden","true");v.style.cssText="position:absolute;inset:0;width:100%;height:100%;object-fit:contain;pointer-events:none";v.addEventListener("playing",function(){h.classList.add("ready")},{once:true});s.appendChild(v);if(v.play)v.play().catch(function(){})};setTimeout(function(){window.__llfb()},2500)</script><style>html[data-part=hero] body>:is(main,section,footer){display:none!important}html[data-part=hero] .hero{height:100vh;max-height:none}html[data-part=music] body>:is(header,main,#reviews,footer,.gm-pill){display:none!important}html[data-part=music] body{background:#cb2f2b}html[data-part=music] .music{padding:28px clamp(12px,4vw,80px)}html[data-part=music] .lx-well{box-shadow:0 10px 40px rgba(40,0,4,.45)}@media(max-width:600px){html[data-part=music] .music{padding:12px}}html[data-part=hero] .cart{display:none!important}</style>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Lilac Love Merch Store</title>
 <meta name="description" content="The Lilac Love merch store: a dark red-black chrome 3D logo spins (leaning toward the cursor) over a looping red-paper background, with a LAC.FM media player in its own recessed black well below the shop: one black-chrome device with glowing red screens, laid out like a classic desktop music player (an LCD main window, an equalizer with heart sliders, a playlist), followed by the shop on the same red paper with two shirts, black type and outlined add-to-cart buttons, and a second torn black band of joke reviews rated in hearts, then a bright red footer with the grunge logo and a socials link. Shoppers pick a size, add to a slide-out cart and check out, or open Lilac Run (its top three players' messages float on black chrome plates around the logo), an 8-bit offline-dinosaur-style runner game with a shared high-score board, to win a discount code. Wide, heavy uppercase type throughout, like a band merch table.">
@@ -1197,7 +1197,14 @@ setTimeout(() => lx.classList.add("on"), 300);
   const well = lx.parentNode;
   const fit = () => { const cs = getComputedStyle(well), room = well.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
     const narrow = room < 620; lx.classList.toggle("narrow", narrow);
-    lx.style.setProperty("--s", Math.min(1, room / (narrow ? 368 : 752)).toFixed(3)); };
+    let sc = Math.min(1, room / (narrow ? 368 : 752)); lx.style.setProperty("--s", sc.toFixed(3));
+    /* in the ?part=music embed the frame has a fixed height: shrink the player until the whole thing fits */
+    if (document.documentElement.dataset.part === "music") {
+      const pad = parseFloat(getComputedStyle(well).paddingBottom) + parseFloat(getComputedStyle(well.parentNode).paddingBottom);
+      const r = lx.getBoundingClientRect(), avail = innerHeight - (r.top + scrollY) - pad;
+      if (r.height > avail && avail > 80) { sc *= avail / r.height; lx.style.setProperty("--s", sc.toFixed(3)); }
+    } };
+  addEventListener("resize", fit);
   new ResizeObserver(fit).observe(well); fit();
 }
 
