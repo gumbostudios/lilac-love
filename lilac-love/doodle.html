@@ -135,14 +135,29 @@ function setTool(t) {
 $("tPen").onclick = () => setTool("pen"); $("tBucket").onclick = () => setTool("bucket"); $("tEraser").onclick = () => setTool("eraser");
 $("size").oninput = e => { size = +e.target.value; $("szL").textContent = "Size " + size; };
 
+/* ---------- keep the doodle: in over mode it is saved in this browser after every change and comes back,
+   in the same spot, each time the pad is opened; Clear wipes it ---------- */
+const KEY = "ll-doodle-keep"; let ready = false;   /* nothing is saved until the old doodle has been put back */
+function blank() { const d = pc.getImageData(0, 0, W, H).data; for (let i = 3; i < d.length; i += 64) if (d[i]) return false; return true; }
+function keep() {
+  if (!OVER || !ready) return;
+  try { if (blank()) localStorage.removeItem(KEY); else localStorage.setItem(KEY, paint.toDataURL("image/png")); } catch (e) {}
+}
+function restore() {
+  if (!OVER) return;
+  let d = null; try { d = localStorage.getItem(KEY); } catch (e) {}
+  if (!d) { ready = true; return; }
+  const im = new Image(); im.onload = () => { pc.drawImage(im, 0, 0); ready = true; }; im.onerror = () => { ready = true; }; im.src = d;
+}
+
 /* ---------- history ---------- */
 var hist = [], fut = [];
 const snap = () => pc.getImageData(0, 0, W, H);
 function push() { hist.push(snap()); if (hist.length > 30) hist.shift(); fut = []; ui(); }
 function ui() { $("undo").disabled = !hist.length; $("redo").disabled = !fut.length; }
-$("undo").onclick = () => { if (!hist.length) return; fut.push(snap()); pc.putImageData(hist.pop(), 0, 0); ui(); };
-$("redo").onclick = () => { if (!fut.length) return; hist.push(snap()); pc.putImageData(fut.pop(), 0, 0); ui(); };
-$("clear").onclick = () => { push(); pc.clearRect(0, 0, W, H); };
+$("undo").onclick = () => { if (!hist.length) return; fut.push(snap()); pc.putImageData(hist.pop(), 0, 0); ui(); keep(); };
+$("redo").onclick = () => { if (!fut.length) return; hist.push(snap()); pc.putImageData(fut.pop(), 0, 0); ui(); keep(); };
+$("clear").onclick = () => { push(); pc.clearRect(0, 0, W, H); keep(); };
 
 /* ---------- drawing ---------- */
 const pos = e => { const r = paint.getBoundingClientRect(); return [(e.clientX - r.left) * W / r.width, (e.clientY - r.top) * H / r.height]; };
@@ -155,7 +170,7 @@ function strokeStyle() {
 stage.addEventListener("pointerdown", e => {
   if (e.button !== 0 && e.pointerType === "mouse") return;
   const [x, y] = pos(e);
-  if (tool === "bucket") { push(); fill(Math.floor(x), Math.floor(y)); return; }
+  if (tool === "bucket") { push(); fill(Math.floor(x), Math.floor(y)); keep(); return; }
   push(); down = true; pts = [[x, y]]; stage.setPointerCapture(e.pointerId);
   strokeStyle(); pc.beginPath(); pc.arc(x, y, size / 2, 0, Math.PI * 2); pc.fill();
 });
@@ -170,7 +185,7 @@ stage.addEventListener("pointermove", e => {
     pc.quadraticCurveTo(b[0], b[1], (b[0] + c[0]) / 2, (b[1] + c[1]) / 2); pc.stroke();
   }
 });
-const end = () => { if (!down) return; down = false; if (pts.length === 2) { strokeStyle(); pc.beginPath(); pc.moveTo(...pts[0]); pc.lineTo(...pts[1]); pc.stroke(); } pc.globalCompositeOperation = "source-over"; };
+const end = () => { if (!down) return; down = false; if (pts.length === 2) { strokeStyle(); pc.beginPath(); pc.moveTo(...pts[0]); pc.lineTo(...pts[1]); pc.stroke(); } pc.globalCompositeOperation = "source-over"; keep(); };
 stage.addEventListener("pointerup", end); stage.addEventListener("pointercancel", end);
 
 /* ---------- paint bucket: fills the area under the click, bounded by paint and outline lines ---------- */
@@ -233,13 +248,14 @@ $("sBlank").onclick = () => setStencil("blank"); $("sShirt").onclick = () => set
 
 /* ---------- save ---------- */
 $("save").onclick = () => {
+  if (OVER) { keep(true); const b = $("save"); b.textContent = "Saved ✓"; clearTimeout(b._t); b._t = setTimeout(() => b.textContent = "Save", 1400); return; }
   const c = document.createElement("canvas"); c.width = W; c.height = H; const x = c.getContext("2d");
   if (!OVER) { x.fillStyle = "#fff"; x.fillRect(0, 0, W, H); } x.drawImage(paint, 0, 0); x.drawImage(lines, 0, 0);
   const a = document.createElement("a"); a.download = "lilac-love-doodle.png"; a.href = c.toDataURL("image/png");
   document.body.append(a); a.click(); a.remove();
 };
 const st = new URLSearchParams(location.search).get("outline");
-setStencil(st === "shirt" || st === "logo" ? st : "blank"); fitOver(); ui(); addEventListener("resize", fitOver);
+setStencil(st === "shirt" || st === "logo" ? st : "blank"); fitOver(); ui(); restore(); addEventListener("resize", () => { fitOver(); keep(); });
 })();
 </script>
 </body>
