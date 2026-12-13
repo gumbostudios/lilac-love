@@ -58,7 +58,13 @@ button svg .f{fill:currentColor;stroke:none}
 .sw{border:0;box-shadow:inset 0 0 0 2px rgba(0,0,0,.55)}
 .sw.on{box-shadow:0 0 0 2px #000,0 0 0 4px #fff}
 input[type=range]{accent-color:#000}
-.x{display:none} .over .x{display:block;visibility:hidden;pointer-events:none;width:32px;height:32px;min-height:0} .over .bar{left:12px;right:auto;top:50%;bottom:auto;transform:translateY(-50%);max-height:calc(100vh - 32px)} @media (max-width:720px){.over .bar{left:12px;right:19px;top:17.5px;bottom:auto;max-height:46vh}}
+.x{display:none}
+.over .x{display:block;visibility:hidden;pointer-events:none;width:24px;height:24px;min-height:0;flex:none}
+.hd{height:50px;padding:0 12px}
+@media (min-width:721px){.over .bar{width:184px}}
+.hd b{font-size:21px;line-height:1;padding-top:3px;font-stretch:125%;letter-spacing:.01em}
+.over .bar{left:12px;right:auto;top:50%;bottom:auto;transform:translateY(-50%);max-height:calc(100vh - 32px)}
+@media (max-width:720px){.over .bar{left:12px;right:19px;top:17.5px;bottom:auto;transform:none;max-height:46vh}}
 .grp{max-width:150px}
 #undo,#redo,#clear,#save{min-width:64px}
 @media (max-width:720px){.hd{flex:0 0 calc(100% + 24px)}.grp{max-width:none}.over .bar{gap:8px 14px;padding-bottom:10px}}
@@ -70,7 +76,7 @@ input[type=range]{accent-color:#000}
   <p class="sub">Draw something. Fill it in. Save it.</p>
   <div class="pad">
     <div class="bar" role="toolbar" aria-label="Drawing tools">
-      <div class="hd"><b>Doodle <svg viewBox="0 0 40 36" aria-hidden="true"><path d="M20 35C8 26 1 19 1 11 1 5 6 1 11 1c4 0 7 2 9 5 2-3 5-5 9-5 5 0 10 4 10 10 0 8-7 15-19 24z"/></svg></b>
+      <div class="hd"><b>Doodle</b>
         <button class="x" id="close" aria-label="Close doodle pad" title="Done"><svg viewBox="0 0 10 10"><path d="M2 2l6 6M8 2l-6 6"/></svg></button></div>
       <div class="grp"><span class="lbl">Tool</span>
         <button id="tPen" class="on" aria-pressed="true" aria-label="Pen" title="Pen"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20l1.2-4.8L16 4.4 19.6 8 8.8 18.8z"/><path d="M13.8 6.6l3.6 3.6"/><path d="M4 20l4.8-1.2"/></svg></button>
