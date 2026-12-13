@@ -30,7 +30,7 @@ input[type=range]{width:118px;accent-color:var(--red)}
 .stage canvas{position:absolute;inset:0;width:100%;height:100%}
 #lines{pointer-events:none}
 .stage.pen{cursor:crosshair}.stage.bucket{cursor:cell}.stage.eraser{cursor:cell}
-@media (max-width:720px){
+/* OVER MODE (?mode=over): a see-through full-screen sheet for scribbling over the website */ html.over,html.over body{background:transparent;overflow:hidden} .over .wrap{max-width:none;padding:0} .over h1,.over .sub,.over #outlineGrp{display:none} .over .pad{display:block} .over .stage{position:fixed;inset:0;aspect-ratio:auto;border-radius:0;background:transparent;box-shadow:none} .over .bar{position:fixed;left:12px;top:50%;transform:translateY(-50%);z-index:2;box-shadow:inset 0 0 0 2px var(--red),0 6px 24px rgba(0,0,0,.45);max-height:calc(100vh - 24px);overflow:auto} @media (max-width:720px){.over .bar{left:8px;right:8px;top:auto;bottom:8px;transform:none;flex-direction:row;max-height:40vh}} @media (max-width:720px){
   .pad{grid-template-columns:1fr}
   .bar{flex-direction:row;flex-wrap:wrap;justify-content:center}
   .grp{max-width:none}
@@ -52,7 +52,7 @@ input[type=range]{width:118px;accent-color:var(--red)}
         <input id="size" type="range" min="2" max="60" value="8" aria-labelledby="szL">
       </div>
       <div class="grp" id="colors"><span class="lbl">Color</span></div>
-      <div class="grp"><span class="lbl">Outline</span>
+      <div class="grp" id="outlineGrp"><span class="lbl">Outline</span>
         <button id="sBlank" class="on" aria-pressed="true">Blank</button>
         <button id="sShirt" aria-pressed="false">Shirt</button>
         <button id="sLogo" aria-pressed="false">Logo</button>
@@ -72,14 +72,14 @@ input[type=range]{width:118px;accent-color:var(--red)}
 </div>
 <script>
 (() => {
-const W = 1200, H = 900;
+const OVER = new URLSearchParams(location.search).get("mode") === "over"; if (OVER) document.documentElement.classList.add("over"); let W = 1200, H = 900;
 const $ = id => document.getElementById(id);
 const paint = $("paint"), lines = $("lines"), stage = $("stage");
 const pc = paint.getContext("2d", { willReadFrequently: true }), lc = lines.getContext("2d", { willReadFrequently: true });
-let tool = "pen", color = "#000000", size = 8, stencil = "blank", logoD = null;
+let tool = "pen", color = OVER ? "#b48bd6" : "#000000", size = 8, stencil = "blank", logoD = null; function fitOver() { if (!OVER) return; const nw = Math.max(1, innerWidth), nh = Math.max(1, innerHeight); if (nw === W && nh === H) return; const keep = document.createElement("canvas"); keep.width = W; keep.height = H; keep.getContext("2d").drawImage(paint, 0, 0); W = paint.width = lines.width = nw; H = paint.height = lines.height = nh; pc.drawImage(keep, 0, 0); hist = []; fut = []; if (typeof ui === "function") ui(); }
 
 /* ---------- colors ---------- */
-const SW = ["#000000", "#ffffff", "#ff0a14", "#7a0008", "#b48bd6", "#5b2a86", "#ffd400", "#2a9d4b", "#1e5eff", "#ff8fb1"];
+const SW = OVER ? ["#b48bd6", "#ffffff", "#ff0a14", "#000000", "#ffd400", "#1e5eff"] : ["#000000", "#ffffff", "#ff0a14", "#7a0008", "#b48bd6", "#5b2a86", "#ffd400", "#2a9d4b", "#1e5eff", "#ff8fb1"];
 const box = $("colors");
 SW.forEach((c, i) => {
   const b = document.createElement("button"); b.className = "sw" + (i === 0 ? " on" : ""); b.style.background = c;
@@ -100,7 +100,7 @@ $("tPen").onclick = () => setTool("pen"); $("tBucket").onclick = () => setTool("
 $("size").oninput = e => { size = +e.target.value; $("szL").textContent = "Size " + size; };
 
 /* ---------- history ---------- */
-let hist = [], fut = [];
+var hist = [], fut = [];
 const snap = () => pc.getImageData(0, 0, W, H);
 function push() { hist.push(snap()); if (hist.length > 30) hist.shift(); fut = []; ui(); }
 function ui() { $("undo").disabled = !hist.length; $("redo").disabled = !fut.length; }
@@ -144,7 +144,7 @@ function fill(x, y) {
   /* what the eye sees at each pixel: white paper, then paint, then outline */
   const seen = new Uint8ClampedArray(W * H * 3);
   for (let i = 0, j = 0; i < p.length; i += 4, j += 3) {
-    let r = 255, g = 255, b = 255;
+    let r = 255, g = 255, b = 255; if (OVER && p[i + 3] === 0 && l[i + 3] === 0) { seen[j] = seen[j + 1] = seen[j + 2] = 254; continue; }
     const pa = p[i + 3] / 255; r += (p[i] - r) * pa; g += (p[i + 1] - g) * pa; b += (p[i + 2] - b) * pa;
     const la = l[i + 3] / 255; r += (l[i] - r) * la; g += (l[i + 1] - g) * la; b += (l[i + 2] - b) * la;
     seen[j] = r; seen[j + 1] = g; seen[j + 2] = b;
@@ -198,12 +198,12 @@ $("sBlank").onclick = () => setStencil("blank"); $("sShirt").onclick = () => set
 /* ---------- save ---------- */
 $("save").onclick = () => {
   const c = document.createElement("canvas"); c.width = W; c.height = H; const x = c.getContext("2d");
-  x.fillStyle = "#fff"; x.fillRect(0, 0, W, H); x.drawImage(paint, 0, 0); x.drawImage(lines, 0, 0);
+  if (!OVER) { x.fillStyle = "#fff"; x.fillRect(0, 0, W, H); } x.drawImage(paint, 0, 0); x.drawImage(lines, 0, 0);
   const a = document.createElement("a"); a.download = "lilac-love-doodle.png"; a.href = c.toDataURL("image/png");
   document.body.append(a); a.click(); a.remove();
 };
 const st = new URLSearchParams(location.search).get("outline");
-setStencil(st === "shirt" || st === "logo" ? st : "blank"); ui();
+setStencil(st === "shirt" || st === "logo" ? st : "blank"); fitOver(); ui(); addEventListener("resize", fitOver);
 })();
 </script>
 </body>
