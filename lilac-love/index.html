@@ -481,7 +481,7 @@ footer small{grid-column:2;grid-row:2;justify-self:end;align-self:end;font-size:
 
 <style>
 /* LILAC RUN: an offline-dinosaur-style runner in a chrome-rimmed window printed on the red paper. Pick a name and an
-   8-bit runner, jump thorns and duck bats; beat the target score, leave an email, get the coupon. A shared high-score
+   8-bit runner, jump thorns and bats; beat the target score, leave an email, get the coupon. A shared high-score
    board sits beside the game, and the best score rides on the "play" pill pinned to the corner of the site. */
 /* the original Lilac Run button: a black chrome pill with a glowing heart, red title and pink high-score line,
    sitting in the empty corner below the logo's right wing */
@@ -570,7 +570,7 @@ footer small{grid-column:2;grid-row:2;justify-self:end;align-self:end;font-size:
         <button class="gm-k" id="gmStart">Start running</button> <span class="gm-msg" id="gmSetupMsg" role="status"></span>
       </section>
       <section id="gmPlay" hidden>
-        <div class="gm-stage"><canvas id="gmCv" width="1280" height="400" aria-label="Lilac Run game. Press space or the up arrow, or tap, to jump. Press the down arrow, or swipe down, to duck."></canvas>
+        <div class="gm-stage"><canvas id="gmCv" width="1280" height="400" aria-label="Lilac Run game. Press space or the up arrow, or tap, to jump."></canvas>
           <div class="gm-over" id="gmOver" hidden><div>
             <p class="big" id="gmOverT">Game over</p>
             <p class="sc gm-lcd" id="gmOverS"></p>
@@ -1203,6 +1203,8 @@ const CHARS = [
 ];
 const BAT = [["#..............#", "##............##", "###...#..#...###", "####..####..####", ".##############.", "...##########...", "....###..###....", "................"],
              ["................", "......#..#......", "......####......", "...##########...", ".##############.", "####.######.####", "###...####...###", "##............##"]];
+/* a venus fly trap: open jaws (pink inside) with teeth and bristles, on a stem with two leaves */
+const TRAP = [".......#.#.#.#....", "....###########...", "...##wwwwwwwww##..", ".##ww.#.#.#.#ww##.", "..#...........ww#.", "...............w##", "...............w##", "..#...........ww#.", ".##ww.#.#.#.#ww##.", "...##wwwwwwwww##..", "....###########...", ".....#.###.#.#....", "........##........", "..###...##...###..", ".#####..##..#####.", "..#####.##.#####..", "....##########....", "...############..."];
 const THORN = ["....##....", "....##....", "...####...", "#..####..#", "##.####.##", ".########.", "..######..", "...####...", "#..####..#", "##.####.##", ".########.", "..######..", "...####...", "...####...", "..######..", ".########."];
 /* 8-bit lilacs: a sprig that drifts past like the dinosaur game's clouds, and tiny blossoms in the dirt */
 const LILAC = ["....qq....", "...qlLq...", "..qllLlq..", "..lLqlLl..", ".qlLllqLl.", ".lLqlLllL.", "..LllqLl..", "..qLlLlq..", "...lLlL...", "...qLlq...", "....lL....", "....vv....", "..vvVv....", ".vVv.V....", "....vV.vv.", "....V.vVv."];
@@ -1290,7 +1292,7 @@ CHARS.forEach(c => {
   }
   c.fa = sprite(c.body.concat(c.a)); c.fb = sprite(c.body.concat(c.b));
 });
-const batF = BAT.map(sprite), thornS = sprite(THORN), lilacS = sprite(LILAC, INK.lilac), bloomS = sprite(BLOOM, INK.lilac), couchS = sprite(COUCH, INK.couch), chairS = sprite(CHAIR, INK.chair), sushiS = sprite(SUSHI), mushS = sprite(MUSH), dinoF = DINO.map(r => sprite(r));
+const batF = BAT.map(sprite), thornS = sprite(THORN), trapS = sprite(TRAP), lilacS = sprite(LILAC, INK.lilac), bloomS = sprite(BLOOM, INK.lilac), couchS = sprite(COUCH, INK.couch), chairS = sprite(CHAIR, INK.chair), sushiS = sprite(SUSHI), mushS = sprite(MUSH), dinoF = DINO.map(r => sprite(r));
 const charOf = id => CHARS.find(c => c.id === id) || CHARS[0];
 const icon = (id, size, hMax) => { const f = charOf(id).fa, c = document.createElement("canvas"); c.width = f.width; c.height = f.height; c.getContext("2d").drawImage(f, 0, 0); const k = Math.min(size / f.width, (hMax || size * .86) / f.height); c.style.width = Math.round(f.width * k) + "px"; c.style.height = Math.round(f.height * k) + "px"; c.setAttribute("aria-hidden", "true"); return c; };
 
@@ -1453,7 +1455,7 @@ const jump = () => { if (st !== "run") return start(); if (p.y === 0) { p.vy = 1
 const spawn = () => {
   const s = score(), r = Math.random(), x = W + 10;
   if (s > 150 && r < .26) {
-    const lvl = [10, 34, 80][Math.floor(Math.random() * 3)];
+    const lvl = [10, 34][Math.floor(Math.random() * 2)];   /* low bats only: every obstacle can be jumped, so a tap is all you need */
     obs.push({ k: "bat", x, w: 16 * S, h: 8 * S, y: lvl });
   } else {
     /* the ground mix widens as the score climbs */
@@ -1467,7 +1469,7 @@ const spawn = () => {
     else if (k === "sushi2") obs.push({ k: "sushi", x, w: 84, h: 22, y: 0, n: 2 });
     else if (k === "mush") { const sc = Math.random() < .5 ? 2 : 3; obs.push({ k, x, w: 16 * sc, h: 14 * sc, y: 0, sc }); }
     else if (k === "dino") obs.push({ k, x, w: 52, h: 32, y: 0, hop: 0, vy: 0, wait: 10 + Math.random() * 40 });
-    else { const big = s > 80 && Math.random() < .4, sc = big ? 4 : 3, n = 1 + Math.floor(Math.random() * (big ? 2 : 3)); obs.push({ k: "thorn", x, w: n * 10 * sc + (n - 1) * 2, h: 16 * sc, n, sc, y: 0 }); }
+    else { const sc = s > 80 && Math.random() < .4 ? 3.5 : 2.75; obs.push({ k: "thorn", x, w: Math.round(18 * sc), h: Math.round(18 * sc), sc, y: 0 }); }
   }
   next = speed * (40 + Math.random() * 42);
 };
@@ -1482,11 +1484,10 @@ function keysGuide(a) {
   cx.save(); cx.globalAlpha = a; cx.fillStyle = "#000";
   if (touch) {
     cx.textAlign = "center"; cx.font = "24px VT323, monospace";
-    cx.fillText("TAP TO JUMP  ·  SWIPE DOWN TO DUCK", W / 2, 80);
+    cx.fillText("TAP TO JUMP", W / 2, 80);
     if (st === "idle") { cx.font = "20px VT323, monospace"; cx.fillText("TAP TO START", W / 2, 108); }
   } else {
     cap(150, 58, 74, "SPACE"); cap(232, 58, 30, "↑"); cx.textAlign = "left"; cx.font = "22px VT323, monospace"; cx.fillText("JUMP", 270, 77);
-    cap(352, 58, 30, "↓"); cx.textAlign = "left"; cx.font = "22px VT323, monospace"; cx.fillText("DUCK", 390, 77);
     if (st === "idle") { cx.textAlign = "center"; cx.font = "20px VT323, monospace"; cx.fillText("PRESS SPACE TO START", W / 2, 116); }
   }
   cx.restore();
@@ -1507,7 +1508,7 @@ function draw() {
       cx.drawImage(couchS, Math.round(o.x), GY - o.h, o.w, o.h);
       if (o.chair) cx.drawImage(chairS, Math.round(o.x + 22), Math.round(GY - o.chair.y - 32), 28, 32);
     }
-    else for (let i = 0; i < o.n; i++) cx.drawImage(thornS, Math.round(o.x + i * (10 * o.sc + 2)), GY - o.h, 10 * o.sc, o.h);
+    else cx.drawImage(trapS, Math.round(o.x), GY - o.h, o.w, o.h);
   });
   /* runner */
   const c = charOf(me.char);
@@ -1620,7 +1621,7 @@ $("gmBack").addEventListener("click", () => { st = "idle"; cancelAnimationFrame(
     if (t > 240) { t = 0; who = (who + 1) % dogs.length; }
     mx.clearRect(0, 0, 300, 80); mx.fillStyle = "#000"; mx.fillRect(0, 70, 300, 2);
     for (let i = 0; i < 12; i++) mx.fillRect(Math.round((i * 31 - t * 3.2) % 300 + 300) % 300, 74 + (i % 3) * 2, 2, 2);
-    mx.drawImage(thornS, Math.round(th), 70 - 32, 20, 32);
+    mx.drawImage(trapS, Math.round(th), 70 - 32, 32, 32);
     const c = dogs[who]; mx.drawImage(y > 0 || Math.floor(t / 6) % 2 ? c.fa : c.fb, 40, Math.round(70 - y - 32), 38, 32);
     requestAnimationFrame(mini);
   };
@@ -1649,17 +1650,14 @@ $("gmStart").addEventListener("click", async () => {
 });
 $("gmName").addEventListener("keydown", e => { if (e.key === "Enter") $("gmStart").click(); });
 cv.tabIndex = 0;
-/* touch: tap to jump, swipe down (and hold) to duck */
+/* touch: tap to jump */
 let sy = null;
 cv.addEventListener("pointerdown", e => { e.preventDefault(); sy = e.clientY; if (st === "over") start(); else jump(); });
-cv.addEventListener("pointermove", e => { if (sy !== null && e.clientY - sy > 18) duck = true; });
 ["pointerup", "pointercancel", "pointerleave"].forEach(ev => cv.addEventListener(ev, () => { sy = null; duck = false; }));
 document.addEventListener("keydown", e => {
   if (!dlg.open || $("gmPlay").hidden || e.target.matches("input")) return;
   if ([" ", "ArrowUp", "w", "W"].includes(e.key)) { e.preventDefault(); if (!e.repeat) { if (st === "over") start(); else jump(); } }
-  if (["ArrowDown", "s", "S"].includes(e.key)) { e.preventDefault(); duck = true; }
 });
-document.addEventListener("keyup", e => { if (["ArrowDown", "s", "S"].includes(e.key)) duck = false; });
 const openGame = () => {
   if (dlg.open) return;
   dlg.showModal(); renderBoard();
