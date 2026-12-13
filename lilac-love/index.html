@@ -553,6 +553,35 @@ footer small{grid-column:2;grid-row:2;justify-self:end;align-self:end;font-size:
 .gm-board li span{overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
 .gm-board .empty{font:500 13px/1.4 Archivo,system-ui,sans-serif;display:block;padding:4px 0}
 .gm-board small{display:block;margin-top:8px;font:500 11px/1.35 Archivo,system-ui,sans-serif;opacity:.75}
+/* phones: the whole game fits on screen with no scrolling inside the pop-up */
+@media(max-width:600px){
+  #gdlg{width:calc(100vw - 12px);max-width:none;max-height:calc(100dvh - 12px)}
+  .gm-bar{height:40px}
+  .gm-in{gap:10px;padding:10px}
+  .gm-p{margin:0 0 8px;font-size:13px;line-height:1.35}
+  .gm-h{margin-bottom:6px;font-size:11px}
+  .gm-field{margin-bottom:10px}
+  .gm-field input{height:40px;max-width:none;font-size:22px}
+  .gm-chars{grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin:2px 0 12px}
+  .gm-chars span{grid-template-rows:40px auto;min-height:78px;gap:4px;padding:6px 2px 6px;font-size:12px;line-height:.9}
+  .gm-chars canvas{width:auto;max-width:46px;max-height:40px;align-self:end}
+  #gmStart{width:100%}
+  .gm-board{padding:8px 10px 6px}
+  .gm-board ol{font-size:18px}
+  .gm-board li:nth-child(n+4){display:none}
+  .gm-board small{margin-top:4px;font-size:10px}
+  .gm-over{padding:10px 8px 12px}
+  .gm-code{font-size:24px;margin:2px 0 6px;padding:4px 6px 4px 12px}
+  .gm-over .big{font-size:18px;margin:0 0 2px}
+  .gm-over .sc{font-size:22px;margin:0 0 6px;white-space:nowrap}
+  .gm-over .gm-p{font-size:12px;line-height:1.3;margin:0 0 4px!important}
+  .gm-msg{margin:0 0 6px;font-size:12px}
+  #gmNoteForm{display:flex;gap:6px;margin:4px 0 6px}
+  #gmNoteForm input{flex:1;min-width:0;height:38px;margin:0;font-size:18px}
+  #gmNoteForm .gm-k,.gm-row .gm-k,.gm-code .gm-k{min-height:36px;padding:3px 12px 1px;font-size:10px}
+  .gm-row{gap:8px;flex-wrap:nowrap}
+  #gdlg:has(#gmOver:not([hidden])) .gm-board{display:none}
+}
 </style>
 
 <button class="gm-pill" id="gmPill" aria-haspopup="dialog" aria-label="Play Lilac Run to win a discount"><svg viewBox="0 0 40 36" aria-hidden="true"><path d="M20 35C8 26 1 19 1 11 1 5 6 1 11 1c4 0 7 2 9 5 2-3 5-5 9-5 5 0 10 4 10 10 0 8-7 15-19 24z"/></svg>
