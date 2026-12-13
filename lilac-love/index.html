@@ -190,6 +190,12 @@ footer{position:relative;z-index:0}
 .lx-list button:hover{background:rgba(255,42,51,.12)}
 .lx-list button.on{background:linear-gradient(90deg,rgba(255,42,51,.4),rgba(255,42,51,.12));color:#ffe1e3}
 .lx-plb{display:flex;align-items:center;gap:5px;margin-top:8px}
+.lx-ic{position:relative;overflow:visible!important;width:36px;padding:0!important}
+.lx-ic svg{width:16px;height:16px;fill:none!important;stroke:#ff3a44;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round;filter:drop-shadow(0 0 3px #ff0a14)}
+.lx-ic[aria-pressed=true] svg{stroke:#ffd0d3}
+.lx-ic:hover svg{stroke:#ff8a90}
+.lx-ic b{display:none;position:absolute;right:-5px;top:-4px;min-width:13px;height:13px;padding:1px 3px 0;border-radius:7px;background:#ff2a33;box-shadow:0 0 6px #ff0a14,0 0 0 1.5px #000;font:13px/12px "VT323",monospace;color:#000;text-align:center;z-index:2}
+.lx-ic[data-mode="2"] b{display:block}
 .lx-tot{margin-left:auto;padding:3px 8px 2px;font:18px/1 "VT323",monospace;color:#ff2a33;text-shadow:var(--glow)}
 /* closed: a chrome chip that reopens it */
 .lx-chip{display:none!important;align-items:center;gap:6px;height:34px;padding:2px 14px 0!important;float:right}
@@ -408,16 +414,14 @@ footer{position:relative;z-index:0}
     <div class="lx-body">
       <ol class="lx-glass lx-list" id="lxList" aria-label="Playlist"></ol>
       <div class="lx-plb">
-        <button class="lx-b t" id="lxShuf" aria-pressed="false">Shuf</button>
-        <button class="lx-b t" id="lxRep" aria-pressed="false">Rep</button>
-        <button class="lx-b t" id="lxOpen">Spotify</button><button class="lx-b t" id="lxBack" hidden>↩ Playlist</button>
+        <button class="lx-b t lx-ic" id="lxShuf" aria-pressed="false" aria-label="Shuffle" title="Shuffle"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h3.5c2 0 3.2 1 4.3 2.6l2.4 4.8c1.1 1.6 2.3 2.6 4.3 2.6H21"/><path d="M3 17h3.5c1.4 0 2.4-.5 3.2-1.4M14.3 8.4c.8-.9 1.8-1.4 3.2-1.4H21"/><path d="M18 4l3 3-3 3M18 14l3 3-3 3"/></svg></button>
+        <button class="lx-b t lx-ic" id="lxRep" aria-pressed="false" aria-label="Repeat off" title="Repeat off"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11V9.5A2.5 2.5 0 0 1 6.5 7H19"/><path d="M16 4l3 3-3 3"/><path d="M20 13v1.5a2.5 2.5 0 0 1-2.5 2.5H5"/><path d="M8 20l-3-3 3-3"/></svg><b>1</b></button>
+        <button class="lx-b t" id="lxBack" hidden>↩ Playlist</button>
         <div class="lx-glass lx-tot" id="lxTot">0:00 / 0:00</div>
       </div>
     </div>
   </div>
 
-  <a id="lxOut" href="https://open.spotify.com/playlist/0KkL52PJwyPGfH8vaKuhG0" target="_blank" rel="noopener" hidden>LAC.FM on Spotify</a>
-  <div class="lx-src" aria-hidden="true"><div id="lxEmbed"></div></div>
 </section>
 </div>
 </section>
@@ -942,15 +946,22 @@ try {
 
 <script>
 /* ===== LAC.FM =====
-   TRACKS: the "Lac-ing in Taste" playlist on Spotify, in order, with each song's title, artist and length.
-   This page can't stream Spotify audio inside itself, so a Spotify track opens in Spotify; the site's own
-   unreleased song (SECRET, behind the heart key) plays right here, through the equalizer and the position slider.
-   EQ: the unreleased song switches the equalizer to SECRET.eq; Spotify tracks reset it to flat. */
+   TRACKS: the "Lac-ing in Taste" playlist, in order. Every song is an audio file on this site, so it plays right here,
+   through the equalizer, the sound waves and the position slider. The unreleased song (SECRET, behind the heart key)
+   plays the same way with its own EQ.
+   SHUFFLE picks a random next song. REPEAT cycles: off → loop the playlist → repeat this song → off. */
 {
-const PLAYLIST_URL = "https://open.spotify.com/playlist/0KkL52PJwyPGfH8vaKuhG0";
 const TRACKS = [
-  { title: "give it a shot", artist: "Agugu, Wavvvydan", ms: 119000, url: PLAYLIST_URL },
-  { title: "Dear God", artist: "Avenged Sevenfold", ms: 393000, url: "https://open.spotify.com/track/2FML7gk7ac6quGFIjvkDb3" }
+  { src: "LAC%20FM%20upload/audio/lacfm/01.mp3", title: "give it a shot", artist: "Agugu, Wavvvydan", ms: 119406 },
+  { src: "LAC%20FM%20upload/audio/lacfm/02.mp3", title: "Dear God", artist: "Avenged Sevenfold", ms: 393509 },
+  { src: "LAC%20FM%20upload/audio/lacfm/03.mp3", title: "The New Battalions", artist: "Shokran", ms: 144379 },
+  { src: "LAC%20FM%20upload/audio/lacfm/04.mp3", title: "I Didn't Know the Gun Was Loaded", artist: "Patsy Montana", ms: 158851 },
+  { src: "LAC%20FM%20upload/audio/lacfm/05.mp3", title: "My Shit", artist: "A Boogie Wit da Hoodie", ms: 128261 },
+  { src: "LAC%20FM%20upload/audio/lacfm/06.mp3", title: "The Egg and I", artist: "SEATBELTS", ms: 162638 },
+  { src: "LAC%20FM%20upload/audio/lacfm/07.mp3", title: "Failing, Flailing", artist: "Streetlight Manifesto", ms: 328725 },
+  { src: "LAC%20FM%20upload/audio/lacfm/08.mp3", title: "Stal", artist: "C418", ms: 152033 },
+  { src: "LAC%20FM%20upload/audio/lacfm/09.mp3", title: "Say I Yi Yi", artist: "Ying Yang Twins", ms: 272536 },
+  { src: "LAC%20FM%20upload/audio/lacfm/10.mp3", title: "Sunrise", artist: "Norah Jones", ms: 200725 }
 ];
 const SECRET = { src: "audio/hawisawhore.mp3", title: "hawisawhore.mp3", artist: "Lilac Love", ms: 127344,
   /* preamp, then 60 Hz … 16 kHz in dB (−12 to +12), read from the settings screenshot */
@@ -958,15 +969,16 @@ const SECRET = { src: "audio/hawisawhore.mp3", title: "hawisawhore.mp3", artist:
 const STATION = "LAC.FM";
 
 const $ = id => document.getElementById(id);
-const lx = $("lx"), titleEl = $("lxTitle"), list = $("lxList"), out = $("lxOut");
+const lx = $("lx"), titleEl = $("lxTitle"), list = $("lxList");
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const fmt = ms => { const s = Math.max(0, Math.floor((ms || 0) / 1000)); return Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0"); };
 const fmt2 = ms => { const s = Math.max(0, Math.floor((ms || 0) / 1000)); return String(Math.min(99, Math.floor(s / 60))).padStart(2, "0") + ":" + String(s % 60).padStart(2, "0"); };
 const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-let idx = 0, paused = true, secret = false, shuf = false, rep = false;
-const sec = new Audio(); sec.preload = "metadata"; sec.src = SECRET.src;
-out.href = PLAYLIST_URL;
+let idx = 0, paused = true, secret = false, shuf = false, rep = 0;   /* rep: 0 off, 1 loop playlist, 2 repeat song */
+const sec = new Audio(); sec.preload = "metadata";              /* the one audio player for every song */
+let loaded = -1;                                                  /* which track is in the player: index, or "s" for the secret song */
+const load = i => { if (loaded === i) return; sec.src = i === "s" ? SECRET.src : TRACKS[i].src; loaded = i; };
 
 /* ---------- screen + playlist ---------- */
 const showTitle = t => {
@@ -980,15 +992,15 @@ const paintScreen = () => {
 };
 const row = (i, t, on) => `<li><button data-i="${i}" class="${on ? "on" : ""}" aria-label="${esc(t.title)} by ${esc(t.artist)}, ${fmt(t.ms)}"><i>${i + 1}.</i><span>${esc(t.title)}</span><b>${fmt(t.ms)}</b><small>${esc(t.artist)}</small></button></li>`;
 const renderList = () => {
-  list.innerHTML = secret ? row(0, { ...SECRET, ms: (sec.duration || SECRET.ms / 1000) * 1000 }, true).replace('data-i="0"', 'data-secret') + '<li><button data-back><i>↩</i><span>Back to Lac-ing in Taste</span><b></b><small>' + TRACKS.length + ' songs on Spotify</small></button></li>'
+  list.innerHTML = secret ? row(0, { ...SECRET, ms: (sec.duration || SECRET.ms / 1000) * 1000 }, true).replace('data-i="0"', 'data-secret') + '<li><button data-back><i>↩</i><span>Back to Lac-ing in Taste</span><b></b><small>' + TRACKS.length + ' songs</small></button></li>'
                           : TRACKS.map((t, i) => row(i, t, i === idx)).join("");
 };
 const paint = () => {
   lx.classList.toggle("playing", !paused);
-  lx.classList.toggle("paused-mid", paused && secret && sec.currentTime > 0);
+  lx.classList.toggle("paused-mid", paused && sec.currentTime > 0);
   lx.classList.toggle("secret", secret);
-  seek.disabled = !secret;
-  $("lxBack").hidden = !secret; $("lxOpen").hidden = secret;
+  seek.disabled = loaded === -1;
+  $("lxBack").hidden = !secret;
 };
 
 /* ---------- sound: the site's own audio runs through a real 10-band equalizer ---------- */
@@ -1034,7 +1046,7 @@ syncEq();
 const seek = $("lxSeek"); let dragging = false;
 seek.addEventListener("pointerdown", () => dragging = true);
 ["pointerup", "pointercancel"].forEach(ev => seek.addEventListener(ev, () => dragging = false));
-seek.addEventListener("input", () => { if (secret && sec.duration) sec.currentTime = seek.value / 1000 * sec.duration; fill(seek); });
+seek.addEventListener("input", () => { if (loaded !== -1 && sec.duration) sec.currentTime = seek.value / 1000 * sec.duration; fill(seek); });
 seek.addEventListener("change", () => dragging = false);
 
 /* ---------- sound waves: segmented bars on the LCD; on the equalizer, a thin line that shakes with the sound ---------- */
@@ -1058,7 +1070,7 @@ function drawLine(live) {
 }
 const waves = [{ c: $("lxSpec"), nb: 14, seg: 6 }].map(w => ({ ...w, x: w.c.getContext("2d"), lv: new Array(w.nb).fill(0), pk: new Array(w.nb).fill(0) }));
 function drawWaves(t) {
-  const live = !paused && secret && an; drawLine(live); if (live) an.getByteFrequencyData(fd);
+  const live = !paused && an; drawLine(live); if (live) an.getByteFrequencyData(fd);
   waves.forEach(w => {
     const W = w.c.width, H = w.c.height, bw = W / w.nb, rows = Math.floor(H / w.seg);
     w.x.clearRect(0, 0, W, H);
@@ -1076,11 +1088,11 @@ function drawWaves(t) {
   });
 }
 function frame(t) {
-  const cur = secret ? sec.currentTime * 1000 : 0, total = secret ? (sec.duration || 0) * 1000 : TRACKS.reduce((a, x) => a + x.ms, 0);
+  const on = loaded !== -1, cur = on ? sec.currentTime * 1000 : 0, total = on ? (sec.duration ? sec.duration * 1000 : (secret ? SECRET.ms : TRACKS[idx].ms)) : TRACKS[idx].ms;
   $("lxTime").textContent = fmt2(cur);
   $("lxTot").textContent = fmt(cur) + " / " + fmt(total);
-  if (secret && sec.duration && !dragging) { seek.value = Math.round(sec.currentTime / sec.duration * 1000); fill(seek); }
-  if (!secret && +seek.value) { seek.value = 0; fill(seek); }
+  if (on && sec.duration && !dragging) { seek.value = Math.round(sec.currentTime / sec.duration * 1000); fill(seek); }
+  if (!on && +seek.value) { seek.value = 0; fill(seek); }
   drawWaves(t);
   requestAnimationFrame(frame);
 }
@@ -1089,32 +1101,56 @@ requestAnimationFrame(frame);
 /* ---------- the unreleased song ---------- */
 const enterSecret = () => {
   hookAudio();
-  secret = true; sec.currentTime = 0; sec.play().catch(() => {});
+  secret = true; load("s"); sec.currentTime = 0; sec.play().catch(() => {});
   loadEq(SECRET.eq, "HAW"); paintScreen(); renderList(); paint();
 };
-const leaveSecret = () => { sec.pause(); secret = false; paused = true; loadEq(FLAT, "FLAT"); paintScreen(); renderList(); paint(); };
-["play", "pause"].forEach(ev => sec.addEventListener(ev, () => { if (secret) { paused = sec.paused; paint(); } }));
+const leaveSecret = () => { sec.pause(); secret = false; paused = true; load(idx); loadEq(FLAT, "FLAT"); paintScreen(); renderList(); paint(); };
+["play", "pause"].forEach(ev => sec.addEventListener(ev, () => { paused = sec.paused; paint(); }));
 sec.addEventListener("loadedmetadata", () => { if (secret) renderList(); });
-sec.addEventListener("ended", () => rep ? (sec.currentTime = 0, sec.play()) : leaveSecret());
 $("lxSecret").addEventListener("click", () => secret ? (sec.paused ? sec.play() : sec.pause()) : enterSecret());
 
-/* ---------- Spotify tracks: pick one, it opens in Spotify ---------- */
-const openTrack = i => { idx = (i + TRACKS.length) % TRACKS.length; out.href = TRACKS[idx].url; paintScreen(); renderList(); out.click(); };
-const nextIdx = () => shuf && TRACKS.length > 1 ? (idx + 1 + Math.floor(Math.random() * (TRACKS.length - 1))) % TRACKS.length : idx + 1;
-$("lxPlay").addEventListener("click", () => secret ? sec.play() : openTrack(idx));
-$("lxPause").addEventListener("click", () => { if (secret) sec.paused ? sec.play() : sec.pause(); });
-$("lxStop").addEventListener("click", () => { if (secret) { sec.pause(); sec.currentTime = 0; paused = true; paint(); } });
+/* ---------- the playlist: every song plays here ---------- */
+const playTrack = i => {
+  hookAudio();
+  idx = (i + TRACKS.length) % TRACKS.length; load(idx); sec.currentTime = 0;
+  sec.play().catch(() => {}); paintScreen(); renderList(); paint();
+};
+const pickNext = () => {                       /* the song after this one, or -1 at the end of the playlist */
+  if (shuf && TRACKS.length > 1) return (idx + 1 + Math.floor(Math.random() * (TRACKS.length - 1))) % TRACKS.length;
+  return idx + 1 < TRACKS.length ? idx + 1 : (rep === 1 ? 0 : -1);
+};
+sec.addEventListener("ended", () => {
+  if (rep === 2) { sec.currentTime = 0; sec.play().catch(() => {}); return; }
+  if (secret) return leaveSecret();
+  const n = pickNext();
+  if (n < 0) { paused = true; sec.currentTime = 0; paint(); return; }
+  playTrack(n);
+});
+$("lxPlay").addEventListener("click", () => {
+  if (secret) return sec.play();
+  if (loaded !== idx) return playTrack(idx);
+  hookAudio(); sec.play().catch(() => {});
+});
+$("lxPause").addEventListener("click", () => { if (loaded !== -1) sec.paused ? sec.play().catch(() => {}) : sec.pause(); });
+$("lxStop").addEventListener("click", () => { if (loaded !== -1) { sec.pause(); sec.currentTime = 0; paused = true; paint(); } });
 $("lxPrev").addEventListener("click", () => {
   if (secret) { if (sec.currentTime > 3) sec.currentTime = 0; else leaveSecret(); return; }
-  idx = (idx - 1 + TRACKS.length) % TRACKS.length; paintScreen(); renderList();
+  if (sec.currentTime > 3 && loaded === idx) { sec.currentTime = 0; return; }
+  const wasPlaying = !sec.paused; idx = (idx - 1 + TRACKS.length) % TRACKS.length;
+  if (wasPlaying) playTrack(idx); else { load(idx); paintScreen(); renderList(); paint(); }
 });
-$("lxNext").addEventListener("click", () => { if (secret) return leaveSecret(); idx = nextIdx() % TRACKS.length; paintScreen(); renderList(); });
-$("lxOpen").addEventListener("click", () => { out.href = PLAYLIST_URL; out.click(); });
-$("lxBack").addEventListener("click", () => leaveSecret());   /* back from the unreleased song to the Spotify playlist */
-list.addEventListener("click", e => { const b = e.target.closest("button"); if (!b) return; if (b.hasAttribute("data-back")) return leaveSecret(); if (b.hasAttribute("data-secret")) return sec.paused ? sec.play() : sec.pause(); openTrack(+b.dataset.i); });
-const toggleBtn = (id, get, set) => $(id).addEventListener("click", () => { set(!get()); $(id).setAttribute("aria-pressed", get()); });
-toggleBtn("lxShuf", () => shuf, v => shuf = v);
-toggleBtn("lxRep", () => rep, v => rep = v);
+$("lxNext").addEventListener("click", () => {
+  if (secret) return leaveSecret();
+  const wasPlaying = !sec.paused, n = shuf && TRACKS.length > 1 ? pickNext() : (idx + 1) % TRACKS.length;
+  if (wasPlaying) playTrack(n); else { idx = n; load(idx); paintScreen(); renderList(); paint(); }
+});
+$("lxBack").addEventListener("click", () => leaveSecret());   /* back from the unreleased song to the playlist */
+list.addEventListener("click", e => { const b = e.target.closest("button"); if (!b) return; if (b.hasAttribute("data-back")) return leaveSecret(); if (b.hasAttribute("data-secret")) return sec.paused ? sec.play() : sec.pause(); playTrack(+b.dataset.i); });
+$("lxShuf").addEventListener("click", () => { shuf = !shuf; $("lxShuf").setAttribute("aria-pressed", shuf); });
+const REP = ["Repeat off", "Repeat playlist", "Repeat this song"];
+const paintRep = () => { const b = $("lxRep"); b.setAttribute("aria-pressed", rep > 0); b.dataset.mode = rep; b.setAttribute("aria-label", REP[rep]); b.title = REP[rep]; };
+$("lxRep").addEventListener("click", () => { rep = (rep + 1) % 3; paintRep(); });
+paintRep();
 
 /* ---------- EQ and PL show and hide their parts of the player ---------- */
 const parts = { lxEq: $("lxEqB"), lxPl: $("lxPlB") };
