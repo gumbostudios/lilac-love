@@ -1,0 +1,210 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lilac Love Doodle Pad</title>
+<style>
+@font-face{font-family:"Benzin";font-weight:800;font-display:swap;src:url("fonts/Benzin-ExtraBold.ttf") format("truetype")}
+:root{--red:#ff0a14;--f:"Benzin","Arial Black",system-ui,sans-serif}
+*{box-sizing:border-box}
+html,body{margin:0;background:#000;color:#fff;font:800 13px/1.2 var(--f);text-transform:uppercase}
+.wrap{max-width:1180px;margin:0 auto;padding:clamp(14px,3vw,36px) clamp(10px,3vw,28px)}
+h1{margin:0 0 4px;text-align:center;font-size:clamp(26px,4.4vw,54px);letter-spacing:.01em}
+.sub{margin:0 0 clamp(14px,2vw,22px);text-align:center;color:var(--red);font-size:clamp(10px,1.1vw,14px);letter-spacing:.05em}
+.pad{display:grid;grid-template-columns:auto 1fr;gap:14px;align-items:start}
+.bar{display:flex;flex-direction:column;gap:10px;padding:12px;border-radius:14px;background:#0a0a0a;box-shadow:inset 0 0 0 2px var(--red)}
+.grp{display:flex;flex-wrap:wrap;gap:6px;max-width:118px}
+.lbl{font-size:9px;color:#ff6a70;letter-spacing:.08em;width:100%}
+button{font:inherit;color:#fff;background:#151515;border:0;border-radius:8px;cursor:pointer;min-width:52px;min-height:40px;padding:6px 8px;box-shadow:inset 0 0 0 1.5px #4a060b;font-size:10px;letter-spacing:.04em}
+button:hover{box-shadow:inset 0 0 0 1.5px var(--red)}
+button.on{background:var(--red);color:#000;box-shadow:none}
+button:disabled{opacity:.35;cursor:default}
+:focus-visible{outline:2px solid #fff;outline-offset:2px}
+.sw{width:30px;height:30px;min-width:0;min-height:0;padding:0;border-radius:50%;box-shadow:inset 0 0 0 2px #333}
+.sw.on{box-shadow:0 0 0 2px #000,0 0 0 4px #fff}
+.pick{position:relative;overflow:hidden;background:conic-gradient(red,yellow,lime,cyan,blue,magenta,red)}
+.pick input{position:absolute;inset:-6px;opacity:0;cursor:pointer}
+input[type=range]{width:118px;accent-color:var(--red)}
+.stage{position:relative;width:100%;aspect-ratio:4/3;border-radius:14px;overflow:hidden;background:#fff;box-shadow:0 0 0 2px var(--red);touch-action:none}
+.stage canvas{position:absolute;inset:0;width:100%;height:100%}
+#lines{pointer-events:none}
+.stage.pen{cursor:crosshair}.stage.bucket{cursor:cell}.stage.eraser{cursor:cell}
+@media (max-width:720px){
+  .pad{grid-template-columns:1fr}
+  .bar{flex-direction:row;flex-wrap:wrap;justify-content:center}
+  .grp{max-width:none}
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Doodle Pad</h1>
+  <p class="sub">Draw something. Fill it in. Save it.</p>
+  <div class="pad">
+    <div class="bar" role="toolbar" aria-label="Drawing tools">
+      <div class="grp"><span class="lbl">Tool</span>
+        <button id="tPen" class="on" aria-pressed="true">Pen</button>
+        <button id="tBucket" aria-pressed="false">Bucket</button>
+        <button id="tEraser" aria-pressed="false">Eraser</button>
+      </div>
+      <div class="grp"><span class="lbl" id="szL">Size 8</span>
+        <input id="size" type="range" min="2" max="60" value="8" aria-labelledby="szL">
+      </div>
+      <div class="grp" id="colors"><span class="lbl">Color</span></div>
+      <div class="grp"><span class="lbl">Outline</span>
+        <button id="sBlank" class="on" aria-pressed="true">Blank</button>
+        <button id="sShirt" aria-pressed="false">Shirt</button>
+        <button id="sLogo" aria-pressed="false">Logo</button>
+      </div>
+      <div class="grp"><span class="lbl">Edit</span>
+        <button id="undo" disabled>Undo</button>
+        <button id="redo" disabled>Redo</button>
+        <button id="clear">Clear</button>
+        <button id="save">Save</button>
+      </div>
+    </div>
+    <div class="stage pen" id="stage">
+      <canvas id="paint" width="1200" height="900" aria-label="Drawing canvas" role="img"></canvas>
+      <canvas id="lines" width="1200" height="900" aria-hidden="true"></canvas>
+    </div>
+  </div>
+</div>
+<script>
+(() => {
+const W = 1200, H = 900;
+const $ = id => document.getElementById(id);
+const paint = $("paint"), lines = $("lines"), stage = $("stage");
+const pc = paint.getContext("2d", { willReadFrequently: true }), lc = lines.getContext("2d", { willReadFrequently: true });
+let tool = "pen", color = "#000000", size = 8, stencil = "blank", logoD = null;
+
+/* ---------- colors ---------- */
+const SW = ["#000000", "#ffffff", "#ff0a14", "#7a0008", "#b48bd6", "#5b2a86", "#ffd400", "#2a9d4b", "#1e5eff", "#ff8fb1"];
+const box = $("colors");
+SW.forEach((c, i) => {
+  const b = document.createElement("button"); b.className = "sw" + (i === 0 ? " on" : ""); b.style.background = c;
+  b.setAttribute("aria-label", "Color " + c); b.dataset.c = c;
+  b.onclick = () => setColor(c, b); box.append(b);
+});
+const pick = document.createElement("label"); pick.className = "sw pick"; pick.title = "Pick any color";
+const pin = document.createElement("input"); pin.type = "color"; pin.value = "#ff0a14"; pin.setAttribute("aria-label", "Pick any color");
+pin.oninput = () => setColor(pin.value, pick); pick.append(pin); box.append(pick);
+function setColor(c, el) { color = c; box.querySelectorAll(".sw").forEach(s => s.classList.toggle("on", s === el)); if (tool === "eraser") setTool("pen"); }
+
+/* ---------- tools ---------- */
+function setTool(t) {
+  tool = t; stage.className = "stage " + t;
+  [["pen", "tPen"], ["bucket", "tBucket"], ["eraser", "tEraser"]].forEach(([k, id]) => { $(id).classList.toggle("on", k === t); $(id).setAttribute("aria-pressed", k === t); });
+}
+$("tPen").onclick = () => setTool("pen"); $("tBucket").onclick = () => setTool("bucket"); $("tEraser").onclick = () => setTool("eraser");
+$("size").oninput = e => { size = +e.target.value; $("szL").textContent = "Size " + size; };
+
+/* ---------- history ---------- */
+let hist = [], fut = [];
+const snap = () => pc.getImageData(0, 0, W, H);
+function push() { hist.push(snap()); if (hist.length > 30) hist.shift(); fut = []; ui(); }
+function ui() { $("undo").disabled = !hist.length; $("redo").disabled = !fut.length; }
+$("undo").onclick = () => { if (!hist.length) return; fut.push(snap()); pc.putImageData(hist.pop(), 0, 0); ui(); };
+$("redo").onclick = () => { if (!fut.length) return; hist.push(snap()); pc.putImageData(fut.pop(), 0, 0); ui(); };
+$("clear").onclick = () => { push(); pc.clearRect(0, 0, W, H); };
+
+/* ---------- drawing ---------- */
+const pos = e => { const r = paint.getBoundingClientRect(); return [(e.clientX - r.left) * W / r.width, (e.clientY - r.top) * H / r.height]; };
+let down = false, pts = [];
+function strokeStyle() {
+  pc.lineCap = pc.lineJoin = "round"; pc.lineWidth = size;
+  pc.globalCompositeOperation = tool === "eraser" ? "destination-out" : "source-over";
+  pc.strokeStyle = pc.fillStyle = color;
+}
+stage.addEventListener("pointerdown", e => {
+  if (e.button !== 0 && e.pointerType === "mouse") return;
+  const [x, y] = pos(e);
+  if (tool === "bucket") { push(); fill(Math.floor(x), Math.floor(y)); return; }
+  push(); down = true; pts = [[x, y]]; stage.setPointerCapture(e.pointerId);
+  strokeStyle(); pc.beginPath(); pc.arc(x, y, size / 2, 0, Math.PI * 2); pc.fill();
+});
+stage.addEventListener("pointermove", e => {
+  if (!down) return;
+  const evs = e.getCoalescedEvents ? e.getCoalescedEvents() : [e];
+  for (const ev of evs) {
+    pts.push(pos(ev)); const n = pts.length; if (n < 3) continue;
+    const [a, b, c] = [pts[n - 3], pts[n - 2], pts[n - 1]];
+    strokeStyle(); pc.beginPath();
+    pc.moveTo((a[0] + b[0]) / 2, (a[1] + b[1]) / 2);
+    pc.quadraticCurveTo(b[0], b[1], (b[0] + c[0]) / 2, (b[1] + c[1]) / 2); pc.stroke();
+  }
+});
+const end = () => { if (!down) return; down = false; if (pts.length === 2) { strokeStyle(); pc.beginPath(); pc.moveTo(...pts[0]); pc.lineTo(...pts[1]); pc.stroke(); } pc.globalCompositeOperation = "source-over"; };
+stage.addEventListener("pointerup", end); stage.addEventListener("pointercancel", end);
+
+/* ---------- paint bucket: fills the area under the click, bounded by paint and outline lines ---------- */
+function fill(x, y) {
+  if (x < 0 || y < 0 || x >= W || y >= H) return;
+  const P = pc.getImageData(0, 0, W, H), L = lc.getImageData(0, 0, W, H), p = P.data, l = L.data;
+  /* what the eye sees at each pixel: white paper, then paint, then outline */
+  const seen = new Uint8ClampedArray(W * H * 3);
+  for (let i = 0, j = 0; i < p.length; i += 4, j += 3) {
+    let r = 255, g = 255, b = 255;
+    const pa = p[i + 3] / 255; r += (p[i] - r) * pa; g += (p[i + 1] - g) * pa; b += (p[i + 2] - b) * pa;
+    const la = l[i + 3] / 255; r += (l[i] - r) * la; g += (l[i + 1] - g) * la; b += (l[i + 2] - b) * la;
+    seen[j] = r; seen[j + 1] = g; seen[j + 2] = b;
+  }
+  const k0 = (y * W + x) * 3, R0 = seen[k0], G0 = seen[k0 + 1], B0 = seen[k0 + 2], TOL = 60;
+  const match = q => { const k = q * 3; return Math.abs(seen[k] - R0) + Math.abs(seen[k + 1] - G0) + Math.abs(seen[k + 2] - B0) <= TOL; };
+  const mask = new Uint8Array(W * H), stack = [y * W + x];
+  while (stack.length) {
+    let q = stack.pop(); if (mask[q]) continue;
+    let qx = q % W, qy = (q / W) | 0, lx = qx;
+    while (lx > 0 && !mask[qy * W + lx - 1] && match(qy * W + lx - 1)) lx--;
+    let rx = qx; while (rx < W - 1 && !mask[qy * W + rx + 1] && match(qy * W + rx + 1)) rx++;
+    for (let xx = lx; xx <= rx; xx++) {
+      const i = qy * W + xx; mask[i] = 1;
+      if (qy > 0 && !mask[i - W] && match(i - W)) stack.push(i - W);
+      if (qy < H - 1 && !mask[i + W] && match(i + W)) stack.push(i + W);
+    }
+  }
+  /* grow the fill by 1px so it tucks under soft line edges */
+  const grown = mask.slice();
+  for (let yy = 1; yy < H - 1; yy++) for (let xx = 1; xx < W - 1; xx++) { const i = yy * W + xx; if (!mask[i] && (mask[i - 1] || mask[i + 1] || mask[i - W] || mask[i + W])) grown[i] = 1; }
+  const cr = parseInt(color.slice(1, 3), 16), cg = parseInt(color.slice(3, 5), 16), cb = parseInt(color.slice(5, 7), 16);
+  for (let i = 0; i < grown.length; i++) if (grown[i]) { const o = i * 4; p[o] = cr; p[o + 1] = cg; p[o + 2] = cb; p[o + 3] = 255; }
+  pc.putImageData(P, 0, 0);
+}
+
+/* ---------- outlines to color in ---------- */
+function drawStencil() {
+  lc.clearRect(0, 0, W, H); lc.lineJoin = lc.lineCap = "round"; lc.strokeStyle = "#000";
+  if (stencil === "shirt") {
+    lc.lineWidth = 7; lc.beginPath();
+    const s = [[420,150],[505,120],[540,150],[600,170],[660,150],[695,120],[780,150],[930,250],[870,370],[800,335],[800,800],[400,800],[400,335],[330,370],[270,250]];
+    lc.moveTo(...s[0]); s.slice(1).forEach(p => lc.lineTo(...p)); lc.closePath(); lc.stroke();
+    lc.beginPath(); lc.moveTo(505,120); lc.quadraticCurveTo(600,230,695,120); lc.stroke();
+    lc.beginPath(); lc.moveTo(400,335); lc.lineTo(420,300); lc.moveTo(800,335); lc.lineTo(780,300); lc.stroke();
+  } else if (stencil === "logo" && logoD) {
+    const vw = 1631.2, vh = 1338.35, k = Math.min((W - 120) / vw, (H - 120) / vh);
+    lc.save(); lc.translate((W - vw * k) / 2, (H - vh * k) / 2); lc.scale(k, k);
+    lc.lineWidth = 3.2 / k; lc.stroke(new Path2D(logoD)); lc.restore();
+  }
+}
+function setStencil(s) {
+  stencil = s; [["blank", "sBlank"], ["shirt", "sShirt"], ["logo", "sLogo"]].forEach(([k, id]) => { $(id).classList.toggle("on", k === s); $(id).setAttribute("aria-pressed", k === s); });
+  if (s === "logo" && !logoD) {
+    fetch("index.html").then(r => r.text()).then(t => { const m = t.match(/id="logoPath"[^>]*\sd="([^"]+)"/); if (m) { logoD = m[1]; drawStencil(); } }).catch(() => {});
+  }
+  drawStencil();
+}
+$("sBlank").onclick = () => setStencil("blank"); $("sShirt").onclick = () => setStencil("shirt"); $("sLogo").onclick = () => setStencil("logo");
+
+/* ---------- save ---------- */
+$("save").onclick = () => {
+  const c = document.createElement("canvas"); c.width = W; c.height = H; const x = c.getContext("2d");
+  x.fillStyle = "#fff"; x.fillRect(0, 0, W, H); x.drawImage(paint, 0, 0); x.drawImage(lines, 0, 0);
+  const a = document.createElement("a"); a.download = "lilac-love-doodle.png"; a.href = c.toDataURL("image/png");
+  document.body.append(a); a.click(); a.remove();
+};
+const st = new URLSearchParams(location.search).get("outline");
+setStencil(st === "shirt" || st === "logo" ? st : "blank"); ui();
+})();
+</script>
+</body>
+</html>
