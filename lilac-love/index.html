@@ -499,7 +499,7 @@ footer small{grid-column:2;grid-row:2;justify-self:end;align-self:end;font-size:
 #gdlg{--cr:linear-gradient(160deg,#ff8a90 0%,#5a0610 9%,#000 22%,#2a2a2e 34%,#000 46%,#ff2a33 63%,#1a0003 72%,#000 84%,#ff5a62 100%);
   width:min(96vw,1000px);max-height:94dvh;padding:0;border:3.5px solid transparent;border-radius:16px;color:#000;overflow:auto;text-transform:none;
   background:linear-gradient(rgba(222,21,29,.95),rgba(222,21,29,.95)) padding-box,var(--cr) border-box;box-shadow:0 10px 40px rgba(20,0,2,.6)}
-#gdlg::backdrop{background:rgba(20,0,2,.6);-webkit-backdrop-filter:blur(3px);backdrop-filter:blur(3px)}
+#gdlg::backdrop{background:rgba(20,0,2,.72)}
 .gm-bar{position:sticky;top:0;z-index:2;display:flex;align-items:center;gap:8px;height:44px;padding:0 8px 0 16px;border-bottom:1.5px solid rgba(0,0,0,.55);background:rgba(222,21,29,.97)}
 .gm-bar h3{flex:1;margin:0;display:flex;align-items:center;gap:8px;font:800 16px/1 var(--f);font-stretch:125%;text-transform:uppercase}
 .gm-bar h3 svg{width:14px;height:13px;fill:#000}
@@ -967,7 +967,7 @@ try {
     const dt = Math.min(t - (last || t), 50) / 1000; last = t;
     if (!reduce) angle += dt * (Math.PI * 2 / 12);
     const k = 1 - Math.exp(-dt * 5); rx += (tx - rx) * k; lean += (tl - lean) * k;
-    if (document.querySelector("dialog[open]")) { requestAnimationFrame(frame); return; } mesh.rotation.set(.05 + rx, angle + lean, 0); renderer.render(scene, camera);
+    if (document.querySelector("dialog[open]") || document.documentElement.dataset.part === "music" || document.hidden) { requestAnimationFrame(frame); return; } mesh.rotation.set(.05 + rx, angle + lean, 0); renderer.render(scene, camera);
     if (!reduce) requestAnimationFrame(frame);
   }
   requestAnimationFrame(frame);
@@ -1121,6 +1121,8 @@ function drawWaves(t) {
   });
 }
 function frame(t) {
+  /* skip the player's redraw while the game is open, or when this embed only shows the hero */
+  if (document.querySelector("dialog[open]") || document.documentElement.dataset.part === "hero" || document.hidden) { requestAnimationFrame(frame); return; }
   const on = loaded !== -1, cur = on ? sec.currentTime * 1000 : 0, total = on ? (sec.duration ? sec.duration * 1000 : (secret ? SECRET.ms : TRACKS[idx].ms)) : TRACKS[idx].ms;
   $("lxTime").textContent = fmt2(cur);
   $("lxTot").textContent = fmt(cur) + " / " + fmt(total);
@@ -1698,12 +1700,13 @@ document.addEventListener("keydown", e => {
 const openGame = () => {
   if (dlg.open) return;
   dlg.showModal(); renderBoard();
+  if (window.__llv) window.__llv.pause();   /* the fallback logo video rests behind the game */
   if (me.name && !$("gmPlay").hidden) { st = "idle"; reset(); draw(); } else show("setup");
 };
 $("gmPill").addEventListener("click", openGame);
 $("gmClose").addEventListener("click", () => dlg.close());
 dlg.addEventListener("click", e => { if (e.target === dlg) dlg.close(); });
-dlg.addEventListener("close", () => { if (st === "run") { st = "idle"; } cancelAnimationFrame(raf); duck = false; });
+dlg.addEventListener("close", () => { if (window.__llv && window.__llv.play) window.__llv.play().catch(() => {}); if (st === "run") { st = "idle"; } cancelAnimationFrame(raf); duck = false; });
 reset(); draw();
 if (window.self === window.top && !store.get("lr-seen", false)) setTimeout(() => { if (!document.querySelector("dialog[open]")) { store.set("lr-seen", true); openGame(); } }, GAME.autoOpenSec * 1000);
 }
