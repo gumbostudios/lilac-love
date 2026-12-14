@@ -1239,8 +1239,9 @@ const CHARS = [
 ];
 const BAT = [["#..............#", "##............##", "###...#..#...###", "####..####..####", ".##############.", "...##########...", "....###..###....", "................"],
              ["................", "......#..#......", "......####......", "...##########...", ".##############.", "####.######.####", "###...####...###", "##............##"]];
-/* a venus fly trap: open jaws (pink inside) with teeth and bristles, on a stem with two leaves */
-const TRAP = [".......#.#.#.#....", "....###########...", "...##wwwwwwwww##..", ".##ww.#.#.#.#ww##.", "..#...........ww#.", "...............w##", "...............w##", "..#...........ww#.", ".##ww.#.#.#.#ww##.", "...##wwwwwwwww##..", "....###########...", ".....#.###.#.#....", "........##........", "..###...##...###..", ".#####..##..#####.", "..#####.##.#####..", "....##########....", "...############..."];
+/* an 8-bit pit of hellfire: three flicker frames, rock rim and glowing floor sink below the ground line; a little trident pokes up through the flames */
+Object.assign(PAL, { Y: "#ffd23a", Z: "#ff7a18" });
+const FIRE = [["...........k.k.k...Z..Zk.......................", "...........k.k.k.......k.......k...............", "...........k.k.k......kkk......k...............", "..........kkkkkk......kZk.....kkk.Z............", "..........k..kk.k.....kZk.....kZkk.............", ".........kkk.k..k...kkkZkk....kZk..............", ".......Z.kZk.k.kkk..kZZZZk...kkZkk...k.........", ".........kZk.k.kZk.kkZZZZk.k.kZZZk.k.k.........", "........kkZkkk.kZk.kZZZZZkkk.kZZZk.kkkk........", "......k.kZZZkkkkZkkkZZZZZZZkkkZZZkkkZZk........", "......k.kZYZkkkZZZZZZYYYYYZZZZZYZZZZZZk..k.....", ".....kkkkZYZkkkZYYYYYYYYYYYYYYYYYYYYYZkk.k.....", ".....kZZZZYZZkZZYYYYYYYYYYYYYYYYYYYYYZZkkkk....", ".....kZYYYYYYkYYYYYYYYYYYYYYYYYYYYYYYYZZZZk....", "..k.kkZYYYYYYkYYYYYYYYYYYYYYYYYYYYYYYYYYYZk.k..", ".kkkkZZYYYYYYkYYYYYYYYYYYYYYYYYYYYYYYYYYYZkkkk.", "kkkkkZYYYYYYYkYYYYYYYYYYYYYYYYYYYYYYYYYYYZkkkkk", "kkkkkZYYwwYwwkwwYwwYwwYwwYwwYwwYwwYwwYwwYZkkkkk", "kkkkkZYwwYwwYkwYwwYwwYwwYwwYwwYwwYwwYwwYYZkkkkk", "kkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkk", "kkkkkkkkkkZkkkkZkkkkZkkkkZkkkkZkkkkZkkkkZkkkkkk", "kkkkkkkkkkkkhkkkkkkhkkkkkkhkkkkkkhkkkkkkhkkkkkk", "kkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkk", "kkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkk"], [".........k.....................................", "...........k.k.kk.............k................", "...........k.k.kk.......kk....k................", "...........k.k.kkk......k...kkkk.....k.........", "........k..kkkkkZk.....kkk..kZZk.....k.........", ".............k.kZk.....kZk.kkZZk.Z..kkk........", ".............kkkZkk....kZk.kZZZkk...kZk........", "......k..k...kkZZZk...kkZkkkZZZZk...kZk........", "......k..k...kkZZZk.k.kZZZZZZZZZk..kkZkk.k.....", ".....kkkkkk..kkZZZkkk.kZZZZZZZZZkk.kZZZk.k.....", ".....kZZZZk..kZZYZZZkkkZYYYYYYYZZkkkZYZkkkk....", ".....kZYYZk..kZYYYYZZZZZYYYYYYYYZZZZZYZZZZk....", "....kkZYYZkk.kZYYYYYYYYYYYYYYYYYYYYYYYYYYZk....", "....kZZYYZZkkkZYYYYYYYYYYYYYYYYYYYYYYYYYYZk....", "..k.kZYYYYZZZkZYYYYYYYYYYYYYYYYYYYYYYYYYYZk.k..", ".kkkkZYYYYYYYkYYYYYYYYYYYYYYYYYYYYYYYYYYYZkkkk.", "kkkkkZYYYYYYYkYYYYYYYYYYYYYYYYYYYYYYYYYYYZkkkkk", "kkkkkZYYwwYwwkwwYwwYwwYwwYwwYwwYwwYwwYwwYZkkkkk", "kkkkkZYwwYwwYkwYwwYwwYwwYwwYwwYwwYwwYwwYYZkkkkk", "kkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkk", "kkkkkkkkkkZkkkkZkkkkZkkkkZkkkkZkkkkZkkkkZkkkkkk", "kkkkkkkkkkkkhkkkkkkhkkkkkkhkkkkkkhkkkkkkhkkkkkk", "kkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkk", "kkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkk"], ["...........k.k.k......kkk......................", "...........k.k.k....Z.kZk...............Z......", "...........k.k.k......kZk......................", "...........kkkkk.....kkZkk............k........", ".............k...k...kZZZk....k.......k........", ".........k...k...k...kZZZk.k..k.....kkkk.......", "......Z..k...k..kkk.kkZZZkkk.kkk.....kZk.......", "........kkk..k..kZk.kZZZZZZkkkZk...k.kZk.......", "........kZk..kk.kZk.kZZZZZZZZZZk...kkkZkk......", "........kZk..kkkkZkkkZZZZZZZZZZkk.kkZZZZk......", ".......kkZkk.kkZZZZZZZYYYYYYYYZZk.kZZYYZk......", "......kkZZZk.kZZYYYYYYYYYYYYYYYZk.kZYYYZkk.....", "......kZZYZk.kZYYYYYYYYYYYYYYYYZkkkZYYYZZk.....", ".....kkZYYZkkkZYYYYYYYYYYYYYYYYZZZZZYYYYZk.....", "..k..kZZYYZZZkZYYYYYYYYYYYYYYYYYYYYYYYYYZkk.k..", ".kkk.kZYYYYYYkYYYYYYYYYYYYYYYYYYYYYYYYYYZZkkkk.", "kkkkkkZYYYYYYkYYYYYYYYYYYYYYYYYYYYYYYYYYYZkkkkk", "kkkkkZZYwwYwwkwwYwwYwwYwwYwwYwwYwwYwwYwwYZkkkkk", "kkkkkZYYwYwwYkwYwwYwwYwwYwwYwwYwwYwwYwwYYZkkkkk", "kkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkk", "kkkkkkkkkkZkkkkZkkkkZkkkkZkkkkZkkkkZkkkkZkkkkkk", "kkkkkkkkkkkkhkkkkkkhkkkkkkhkkkkkkhkkkkkkhkkkkkk", "kkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkk", "kkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkk"]];
 const THORN = ["....##....", "....##....", "...####...", "#..####..#", "##.####.##", ".########.", "..######..", "...####...", "#..####..#", "##.####.##", ".########.", "..######..", "...####...", "...####...", "..######..", ".########."];
 /* 8-bit lilacs: a sprig that drifts past like the dinosaur game's clouds, and tiny blossoms in the dirt */
 const LILAC = ["....qq....", "...qlLq...", "..qllLlq..", "..lLqlLl..", ".qlLllqLl.", ".lLqlLllL.", "..LllqLl..", "..qLlLlq..", "...lLlL...", "...qLlq...", "....lL....", "....vv....", "..vvVv....", ".vVv.V....", "....vV.vv.", "....V.vVv."];
@@ -1328,7 +1329,7 @@ CHARS.forEach(c => {
   }
   c.fa = sprite(c.body.concat(c.a)); c.fb = sprite(c.body.concat(c.b));
 });
-const batF = BAT.map(sprite), thornS = sprite(THORN), trapS = sprite(TRAP), lilacS = sprite(LILAC, INK.lilac), bloomS = sprite(BLOOM, INK.lilac), couchS = sprite(COUCH, INK.couch), chairS = sprite(CHAIR, INK.chair), sushiS = sprite(SUSHI), mushS = sprite(MUSH), dinoF = DINO.map(r => sprite(r));
+const batF = BAT.map(sprite), thornS = sprite(THORN), fireF = FIRE.map(r => sprite(r)), lilacS = sprite(LILAC, INK.lilac), bloomS = sprite(BLOOM, INK.lilac), couchS = sprite(COUCH, INK.couch), chairS = sprite(CHAIR, INK.chair), sushiS = sprite(SUSHI), mushS = sprite(MUSH), dinoF = DINO.map(r => sprite(r));
 const charOf = id => CHARS.find(c => c.id === id) || CHARS[0];
 const icon = (id, size, hMax) => { const f = charOf(id).fa, c = document.createElement("canvas"); c.width = f.width; c.height = f.height; c.getContext("2d").drawImage(f, 0, 0); const k = Math.min(size / f.width, (hMax || size * .86) / f.height); c.style.width = Math.round(f.width * k) + "px"; c.style.height = Math.round(f.height * k) + "px"; c.setAttribute("aria-hidden", "true"); return c; };
 
@@ -1505,7 +1506,7 @@ const spawn = () => {
     else if (k === "sushi2") obs.push({ k: "sushi", x, w: 84, h: 22, y: 0, n: 2 });
     else if (k === "mush") { const sc = Math.random() < .5 ? 2 : 3; obs.push({ k, x, w: 16 * sc, h: 14 * sc, y: 0, sc }); }
     else if (k === "dino") obs.push({ k, x, w: 52, h: 32, y: 0, hop: 0, vy: 0, wait: 10 + Math.random() * 40 });
-    else { const sc = s > 80 && Math.random() < .4 ? 3.5 : 2.75; obs.push({ k: "thorn", x, w: Math.round(18 * sc), h: Math.round(18 * sc), sc, y: 0 }); }
+    else obs.push({ k: "thorn", x, w: 94, h: 32, y: 0 });   /* the fire pit: same width as the old row of three thorn trees */
   }
   next = speed * (40 + Math.random() * 42);
 };
@@ -1544,7 +1545,7 @@ function draw() {
       cx.drawImage(couchS, Math.round(o.x), GY - o.h, o.w, o.h);
       if (o.chair) cx.drawImage(chairS, Math.round(o.x + 22), Math.round(GY - o.chair.y - 32), 28, 32);
     }
-    else cx.drawImage(trapS, Math.round(o.x), GY - o.h, o.w, o.h);
+    else cx.drawImage(fireF[Math.floor(frame / 7) % 3], Math.round(o.x), GY - 38, 94, 48);
   });
   /* runner */
   const c = charOf(me.char);
@@ -1657,7 +1658,7 @@ $("gmBack").addEventListener("click", () => { st = "idle"; cancelAnimationFrame(
     if (t > 240) { t = 0; who = (who + 1) % dogs.length; }
     mx.clearRect(0, 0, 300, 80); mx.fillStyle = "#000"; mx.fillRect(0, 70, 300, 2);
     for (let i = 0; i < 12; i++) mx.fillRect(Math.round((i * 31 - t * 3.2) % 300 + 300) % 300, 74 + (i % 3) * 2, 2, 2);
-    mx.drawImage(trapS, Math.round(th), 70 - 32, 32, 32);
+    mx.drawImage(fireF[Math.floor(t / 7) % 3], Math.round(th), 70 - 14, 36, 18);
     const c = dogs[who]; mx.drawImage(y > 0 || Math.floor(t / 6) % 2 ? c.fa : c.fb, 40, Math.round(70 - y - 32), 38, 32);
     requestAnimationFrame(mini);
   };
