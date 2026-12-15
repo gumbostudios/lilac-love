@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<meta charset="utf-8"><script>(function(){var p=new URLSearchParams(location.search).get("part");if(p)document.documentElement.setAttribute("data-part",p)})();window.__llfb=function(){var h=document.querySelector(".hero"),s=document.getElementById("stage");if(!h||!s||h.classList.contains("ready")||window.__llv)return;var v=document.createElement("video");window.__llv=v;v.src="logo.webm";v.muted=true;v.loop=true;v.autoplay=true;v.playsInline=true;v.setAttribute("playsinline","");v.setAttribute("aria-hidden","true");v.style.cssText="position:absolute;inset:0;width:100%;height:100%;object-fit:contain;pointer-events:none";v.addEventListener("playing",function(){h.classList.add("ready")},{once:true});s.appendChild(v);if(v.play)v.play().catch(function(){})};setTimeout(function(){window.__llfb()},2500)</script><style>html[data-part=hero] body>:is(main,section,footer){display:none!important}html[data-part=hero] .hero{height:100vh;max-height:none}html[data-part=music] body>:is(header,main,#reviews,footer,.gm-pill){display:none!important}html[data-part=music] body{background:#cb2f2b}html[data-part=music] .music{padding:28px clamp(12px,4vw,80px)}html[data-part=music] .lx-well{box-shadow:0 10px 40px rgba(40,0,4,.45)}@media(max-width:600px){html[data-part=music] .music{padding:12px}}html[data-part=hero] .cart{display:none!important}</style>
+<meta charset="utf-8"><script>(function(){var p=new URLSearchParams(location.search).get("part");if(p)document.documentElement.setAttribute("data-part",p)})();window.__llfb=function(){var h=document.querySelector(".hero"),s=document.getElementById("stage");if(!h||!s||h.classList.contains("ready")||window.__llv)return;var v=document.createElement("video");window.__llv=v;v.src="logo.webm";v.muted=true;v.loop=true;v.autoplay=true;v.playsInline=true;v.setAttribute("playsinline","");v.setAttribute("aria-hidden","true");v.style.cssText="position:absolute;inset:0;width:100%;height:100%;object-fit:contain;pointer-events:none";v.addEventListener("playing",function(){h.classList.add("ready")},{once:true});s.appendChild(v);if(v.play)v.play().catch(function(){})};setTimeout(function(){window.__llfb()},2500)</script><style>html[data-part=hero] body>:is(main,section,footer){display:none!important}html[data-part=hero] .hero{height:100vh;max-height:none}html[data-part=music] body>:is(header,main,#reviews,footer,.gm-pill){display:none!important}html[data-part=music] body{background:#000}html[data-part=music] .music{padding:28px clamp(12px,4vw,80px)}html[data-part=music] .lx-well{box-shadow:0 0 0 1px rgba(255,60,70,.18),0 10px 50px rgba(178,34,40,.22)}@media(max-width:600px){html[data-part=music] .music{padding:12px}}html[data-part=hero] .cart{display:none!important}html[data-part=hero] #stage{bottom:auto;height:var(--visH,100%)}html[data-part=hero] .gm-pill{bottom:auto;top:calc(var(--visH,100vh) - 82px)}html[data-part=hero] .flat{top:calc(var(--visH,100vh)*.13);height:calc(var(--visH,100vh)*.74)}</style>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Lilac Love Merch Store</title>
 <meta name="description" content="The Lilac Love merch store: a dark red-black chrome 3D logo spins (leaning toward the cursor) over a looping red-paper background, with a LAC.FM media player in its own recessed black well below the shop: one black-chrome device with glowing red screens, laid out like a classic desktop music player (an LCD main window, an equalizer with heart sliders, a playlist), followed by the shop on the same red paper with two shirts, black type and outlined add-to-cart buttons, and a second torn black band of joke reviews rated in hearts, then a bright red footer with the grunge logo and a socials link. Shoppers pick a size, add to a slide-out cart and check out, or open Lilac Run (its top three players' messages float on black chrome plates around the logo), an 8-bit offline-dinosaur-style runner game with a shared high-score board, to win a discount code. Wide, heavy uppercase type throughout, like a band merch table.">
@@ -74,9 +74,9 @@ button{font:inherit;color:inherit;text-transform:inherit;cursor:pointer}
 <style>
 /* RED PAPER: the red-paper clip as 15 full-colour stills played in order at the reference's pace (233 ms a frame),
    colour-matched to the reference recording, every frame the same brightness so nothing flashes; ink is black. */
-:root{--paper:#de151d}
+:root{--paper:#b22228}
 body{background:var(--paper);color:#000}
-.paper{position:fixed;inset:0;z-index:-2;pointer-events:none;background:var(--paper)}
+.paper{position:fixed;inset:0;z-index:-2;pointer-events:none;background:var(--paper);filter:saturate(.7) brightness(1.02)}   /* softened red */
 .paper img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0}
 .paper img.on{opacity:1}
 :focus-visible,.prod h2 button:focus-visible{outline-color:#000}
@@ -533,6 +533,11 @@ footer small{grid-column:2;grid-row:2;justify-self:end;align-self:end;font-size:
 /* play */
 .gm-stage{position:relative;border-radius:8px;box-shadow:inset 0 0 0 2px rgba(0,0,0,.6);overflow:hidden;touch-action:manipulation}
 .gm-stage canvas{display:block;width:100%;aspect-ratio:16/5;image-rendering:pixelated;cursor:pointer;touch-action:none}
+.gm-pad{display:none;gap:10px;padding:10px 0 0}
+.gm-pad button{flex:1;min-height:56px;border:0;border-radius:12px;background:var(--cr,#111);box-shadow:inset 0 0 0 2px #000,0 3px 0 #000;font:28px/1 "VT323",monospace;color:#fff;letter-spacing:.06em;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+.gm-pad button:active{transform:translateY(2px);box-shadow:inset 0 0 0 2px #000,0 1px 0 #000}
+@media (pointer:coarse){.gm-pad{display:flex}}
+#gdlg:has(#gmOver:not([hidden])) .gm-pad{display:none}
 .gm-over{display:grid;place-items:center;padding:16px 12px 18px;border-top:2px solid rgba(0,0,0,.6);text-align:center}
 .gm-over[hidden]{display:none}
 .gm-over .big{font:800 clamp(20px,3.4vw,30px)/1 var(--f);font-stretch:125%;text-transform:uppercase;margin:0 0 6px}
@@ -599,7 +604,7 @@ footer small{grid-column:2;grid-row:2;justify-self:end;align-self:end;font-size:
         <button class="gm-k" id="gmStart">Start running</button> <span class="gm-msg" id="gmSetupMsg" role="status"></span>
       </section>
       <section id="gmPlay" hidden>
-        <div class="gm-stage"><canvas id="gmCv" width="1280" height="400" aria-label="Lilac Run game. Press space or the up arrow, or tap, to jump."></canvas>
+        <div class="gm-stage"><canvas id="gmCv" width="1280" height="400" aria-label="Lilac Run game. Press space or the up arrow, or tap, to jump. Hold the down arrow to duck."></canvas>
           <div class="gm-over" id="gmOver" hidden><div>
             <p class="big" id="gmOverT">Game over</p>
             <p class="sc gm-lcd" id="gmOverS"></p>
@@ -615,6 +620,7 @@ footer small{grid-column:2;grid-row:2;justify-self:end;align-self:end;font-size:
             <div class="gm-row"><button class="gm-k" id="gmAgain" type="button">Play again</button><button class="gm-k" id="gmBack" type="button">Change runner</button></div>
           </div></div>
         </div>
+        <div class="gm-pad" id="gmPad"><button type="button" id="gmDuckBtn" aria-label="Duck (hold)">▼ DUCK</button><button type="button" id="gmJumpBtn" aria-label="Jump">▲ JUMP</button></div>
       </section>
     </div>
     <aside class="gm-board" aria-labelledby="gmBoardH">
@@ -921,6 +927,14 @@ import { SVGLoader } from "./vendor/SVGLoader.js";
 import { RoomEnvironment } from "./vendor/RoomEnvironment.js";
 const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
 const box = document.getElementById("stage");
+/* hero embed: the Wix frame can be taller than the screen, so fit the logo to the part that shows on first load */
+if (document.documentElement.dataset.part === "hero" && "IntersectionObserver" in window) {
+  const hero = document.querySelector(".hero");
+  new IntersectionObserver(es => { const e = es[es.length - 1]; if (!e.isIntersecting || e.intersectionRect.top > 1) return;
+    const v = Math.round(e.intersectionRect.bottom);
+    if (v > 240 && v < hero.clientHeight - 8) document.documentElement.style.setProperty("--visH", v + "px"); else document.documentElement.style.removeProperty("--visH");
+  }, { threshold: Array.from({ length: 21 }, (_, i) => i / 20) }).observe(hero);
+}
 try {
   const renderer = new THREE.WebGLRenderer({antialias:true, alpha:true});
   renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
@@ -1231,7 +1245,9 @@ const CHARS = [
   { id: "sophia", name: "Sophia",
     body: ["............k.....k.....", "...........kpk...kpk....", "...........kptk.ktpk....", "...........kpttkttpk....", "..........kttttttttk....", "..........ktttttwetk....", "..........kttttteettkk..", "..........kttttttttcnnk.", "...........ktttttttccck.", "............kktttcckkk..", "...k........kttttcck....", "...kk..kkkkkktttccck....", "....ktkttttttttttcck....", ".....kttttttttttttck....", ".....kTttttttttttttk....", "......kTTttttttTTkk....."],
     a: [".....ktk.......ktk......", "....ktk.........ktk.....", "....kck.........kck.....", "....kkk.........kkk....."], b: ["......ktk....ktk........", "......ktk....ktk........", "......kck....kck........", "......kkk....kkk........"] },
-  { id: "lilac", name: "Lilac Love", legs: true },
+  { id: "lilac", name: "Lilac Love", legs: true,   /* picker card shows her face (shoulders up), so the legs are a surprise */
+    face: ["..........kkkkkk..........", "........kk222222kk........", ".......k2222222222k.......", "......k222222222222k......", ".....k21111111111112k.....", "....k2211111441111122k....", "....k2222244444422222k....", "...k122224444444422221k...", "...k122244444444442221k...", "...k122244444444442221k...", "...k122411444444114221k...", "...k12k444444444444k21k...", "..k1122kkkk4444kkkk2211k..", "..k11224G7G4444G7G42211k..", "..k11224GGG4444GGG42211k..", "..k11226644454444662211k..", ".k3AA3264444444444623AA3k.", ".kAA32224484444844222A3Ak.", ".kA3A22244486684442223AAk.", ".k3AA3222444444442223AA3k.", ".kAAA22kkk555555kkk22AAAk.", "kA33A33k.k444444k.kA33A33k", "kA33A33kkk444444kkkA33A33k", "kA33A33k4444444444kA33A33k", "kA33A33444R4444R444A33A33k", "kA33A3344R444444R44A33A33k", "k3333334RRRRRRRRRR4333333k", "4333333RRRRRYYRRRRR3333334", "4333333RRRRRRRRRRRR3333334", "444RRRRRRRRRRRRRRRRRRRR444"],
+    faceInk: {"1": "#2e1e16", "2": "#4e3426", "A": "#8c6846", "3": "#d6b882", "4": "#f6d0be", "5": "#dea896", "6": "#e8808c", "7": "#ffffff", "8": "#5a2828", "G": "#60804e", "R": "#d62028", "Y": "#deba5c"} },
   { id: "patriot", name: "Patriot",
     body: ["............kk...kk.....", "...........kddk.kddk....", "...........kdpdkkdpdk...", "...........kdpddddpdk...", "...........kddddddddk...", "..........kddddddaaddk..", "..........kmmddddddddkk.", "..........kmmmddddyynnk.", "...........kmmmdddyyyk..", "............kkmmmmkkk...", "..kk.........kdmmmk.....", ".kddk.kkkkkkkddmmmk.....", "..kddkddddddddddmmk.....", "...kddddddddddddmmk.....", "....kMmmmddddddmmmk.....", ".....kmmmmmmmmmmmk......"],
     a: [".....kmk.......kmk......", "....kmk.........kmk.....", "....kmk.........kmk.....", "....kkk.........kkk....."], b: ["......kmk....kmk........", "......kmk....kmk........", "......kmk....kmk........", "......kkk....kkk........"] },
@@ -1333,7 +1349,7 @@ CHARS.forEach(c => {
 });
 const batF = BAT.map(sprite), thornS = sprite(THORN), fireF = FIRE.map(r => sprite(r)), lilacS = sprite(LILAC, INK.lilac), bloomS = sprite(BLOOM, INK.lilac), couchS = sprite(COUCH, INK.couch), chairS = sprite(CHAIR, INK.chair), sushiS = sprite(SUSHI), mushS = sprite(MUSH), dinoF = DINO.map(r => sprite(r));
 const charOf = id => CHARS.find(c => c.id === id) || CHARS[0];
-const icon = (id, size, hMax) => { const f = charOf(id).fa, c = document.createElement("canvas"); c.width = f.width; c.height = f.height; c.getContext("2d").drawImage(f, 0, 0); const k = Math.min(size / f.width, (hMax || size * .86) / f.height); c.style.width = Math.round(f.width * k) + "px"; c.style.height = Math.round(f.height * k) + "px"; c.setAttribute("aria-hidden", "true"); return c; };
+const icon = (id, size, hMax) => { const f = charOf(id).face ? sprite(charOf(id).face, charOf(id).faceInk) : charOf(id).fa, c = document.createElement("canvas"); c.width = f.width; c.height = f.height; c.getContext("2d").drawImage(f, 0, 0); const k = Math.min(size / f.width, (hMax || size * .86) / f.height); c.style.width = Math.round(f.width * k) + "px"; c.style.height = Math.round(f.height * k) + "px"; c.setAttribute("aria-hidden", "true"); return c; };
 
 /* ---------- setup screen ---------- */
 $("gmWin").textContent = GAME.winScore; $("gmReward").textContent = GAME.reward; $("gmCta").textContent = "Play to win " + GAME.reward.replace(/ off$/, "");
@@ -1493,8 +1509,8 @@ const pDims = () => { if (isLegs()) return { w: 30, h: Math.round(lHip * 2) }; c
 const jump = () => { if (st !== "run") return start(); if (p.y === 0) { p.vy = 13; p.air = 1; } else if (p.air === 1) { p.vy = 10; p.air = 2; } };
 const spawn = () => {
   const s = score(), r = Math.random(), x = W + 10;
-  if (s > 150 && r < .26) {
-    const lvl = [10, 34][Math.floor(Math.random() * 2)];   /* low bats only: every obstacle can be jumped, so a tap is all you need */
+  if (s > 150 && r < (s > 500 ? .34 : .26)) {
+    const hi = isLegs() ? 80 : 22, lvl = [10, 34, hi, hi][Math.floor(Math.random() * 4)];   /* low bats: jump them; "hi" bats sit at head height for the chosen runner: duck under them */
     obs.push({ k: "bat", x, w: 16 * S, h: 8 * S, y: lvl });
   } else {
     /* the ground mix widens as the score climbs */
@@ -1510,7 +1526,10 @@ const spawn = () => {
     else if (k === "dino") obs.push({ k, x, w: 52, h: 32, y: 0, hop: 0, vy: 0, wait: 10 + Math.random() * 40 });
     else obs.push({ k: "thorn", x, w: 94, h: 32, y: 0 });   /* the fire pit: same width as the old row of three thorn trees */
   }
-  next = speed * (40 + Math.random() * 42);
+  /* after 500 points the gaps shrink steadily and quick back-to-back pairs start showing up */
+  const hard = Math.max(0, s - 500), lo = Math.max(24, 40 - hard / 30), span = Math.max(22, 42 - hard / 25);
+  next = speed * (lo + Math.random() * span);
+  if (hard > 0 && Math.random() < Math.min(.35, .12 + hard / 2000)) next = speed * (18 + Math.random() * 6);
 };
 const hit = (a, b) => a.x < b.x + b.w && a.x + a.w > b.x && a.y < b.y + b.h && a.y + a.h > b.y;
 /* the controls, shown on the start screen and for the first moments of a run */
@@ -1523,10 +1542,11 @@ function keysGuide(a) {
   cx.save(); cx.globalAlpha = a; cx.fillStyle = "#000";
   if (touch) {
     cx.textAlign = "center"; cx.font = "24px VT323, monospace";
-    cx.fillText("TAP TO JUMP", W / 2, 80);
+    cx.fillText("TAP JUMP  ·  HOLD DUCK", W / 2, 80);
     if (st === "idle") { cx.font = "20px VT323, monospace"; cx.fillText("TAP TO START", W / 2, 108); }
   } else {
     cap(150, 58, 74, "SPACE"); cap(232, 58, 30, "↑"); cx.textAlign = "left"; cx.font = "22px VT323, monospace"; cx.fillText("JUMP", 270, 77);
+    cap(352, 58, 30, "↓"); cx.textAlign = "left"; cx.font = "22px VT323, monospace"; cx.fillText("DUCK", 390, 77);
     if (st === "idle") { cx.textAlign = "center"; cx.font = "20px VT323, monospace"; cx.fillText("PRESS SPACE TO START", W / 2, 116); }
   }
   cx.restore();
@@ -1569,7 +1589,7 @@ function draw() {
 function gameDraw() { draw(); } function tick(t) { let F = Math.min((t - (last || t)) / 16.67, 8); last = t; if (st === "run") { while (F > 0) { const f = Math.min(F, 1.5); F -= f; if (stepRun(f)) return; } } draw(); if (st === "run" || st === "idle") raf = requestAnimationFrame(tick); } function stepRun(f) { const draw = () => {};
   /* f: one physics sub-step, from tick */
   if (st === "run") {
-    frame += f; speed = Math.min(13, 6 + dist / 4200);
+    frame += f; speed = Math.min(13, 6 + dist / 4200) + Math.min(4, Math.max(0, score() - 500) / 150);   /* past 500 the cap lifts, up to +4 */
     const before = score(); dist += speed * f; if (Math.floor(score() / 100) > Math.floor(before / 100)) flash = 48;
     if (flash > 0) flash -= f;
     /* jump physics: hold duck in the air to drop fast */
@@ -1696,7 +1716,14 @@ cv.addEventListener("pointerdown", e => { e.preventDefault(); sy = e.clientY; if
 document.addEventListener("keydown", e => {
   if (!dlg.open || $("gmPlay").hidden || e.target.matches("input")) return;
   if ([" ", "ArrowUp", "w", "W"].includes(e.key)) { e.preventDefault(); if (!e.repeat) { if (st === "over") start(); else jump(); } }
+  if (["ArrowDown", "s", "S"].includes(e.key)) { e.preventDefault(); duck = true; }
 });
+document.addEventListener("keyup", e => { if (["ArrowDown", "s", "S"].includes(e.key)) duck = false; });
+/* phones: on-screen JUMP and DUCK buttons (hold DUCK), so touch play matches the keyboard */
+const padBtn = (id, down, up) => { const b = $(id); b.addEventListener("pointerdown", e => { e.preventDefault(); b.setPointerCapture?.(e.pointerId); down(); });
+  ["pointerup", "pointercancel", "lostpointercapture"].forEach(ev => b.addEventListener(ev, up)); b.addEventListener("contextmenu", e => e.preventDefault()); };
+padBtn("gmJumpBtn", () => { if (st === "over") start(); else jump(); }, () => {});
+padBtn("gmDuckBtn", () => { if (st !== "run") return; duck = true; }, () => { duck = false; });
 const openGame = () => {
   if (dlg.open) return;
   dlg.showModal(); renderBoard();
