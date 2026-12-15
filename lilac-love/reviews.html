@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lilac Love reviews</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=VT323&family=Archivo:wdth,wght@100,600;125,800&display=swap">
+<style>
+/* REVIEWS, dressed like the banner: the same looping red-paper "video" behind, and the reviews on the
+   black 3D chrome plates that carry the Lilac Run top-3 messages, tilted and gently bobbing. */
+@font-face{font-family:"Benzin";src:url("fonts/Benzin-ExtraBold.ttf") format("truetype");font-weight:800;font-display:swap}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;overflow:hidden}
+body{background:#b22228;color:#000;font:800 16px/1.3 "Benzin","Archivo",system-ui,sans-serif}
+.paper{position:fixed;inset:0;z-index:-1;pointer-events:none;background:#b22228;filter:saturate(.7) brightness(1.02)}
+.paper img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0}
+.paper img.on{opacity:1}
+main{height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:clamp(24px,4vh,48px) clamp(16px,4vw,64px)}
+h2{margin:0;font:800 clamp(40px,5.6vw,80px)/1 "Benzin","Archivo",sans-serif;letter-spacing:.01em;text-transform:uppercase}
+.sub{margin:10px 0 0;font:800 clamp(11px,1vw,14px)/1.3 "Archivo",sans-serif;font-stretch:125%;text-align:center}
+.plates{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:clamp(18px,2.4vw,40px);width:min(100%,1180px);margin-top:clamp(28px,5vh,56px)}
+/* the plate, exactly as the home-page top-3 plates are drawn */
+.plate{animation:pbob 6.5s ease-in-out infinite;animation-delay:var(--d)}
+@keyframes pbob{50%{translate:0 -11px}}
+.pf{position:relative;height:100%;display:flex;flex-direction:column;padding:16px 18px 14px;border-radius:14px;background:#050505;color:#f4e6e7;
+  transform:perspective(900px) rotateY(var(--ry)) rotateZ(var(--rz));
+  box-shadow:inset 0 0 0 2px #ff2a33,inset 0 0 0 5px #050505,inset 0 0 0 6px rgba(255,42,51,.55),0 3px 0 #2a0306,0 16px 30px rgba(20,0,2,.45)}
+.hearts{display:block;margin:0 0 10px;color:#ff2a33;font-size:17px;letter-spacing:3px;line-height:1;text-shadow:0 0 6px rgba(255,10,20,.6)}
+q{display:block;margin-bottom:12px;font:600 clamp(14px,1.1vw,17px)/1.35 "Archivo",system-ui,sans-serif;font-stretch:100%;letter-spacing:.005em;color:#f4e6e7;quotes:"“" "”";overflow-wrap:anywhere}
+.pf p{display:flex;align-items:center;gap:10px;margin:auto 0 0;padding-top:10px;border-top:1px solid rgba(255,42,51,.4);font:800 11px/1 "Benzin","Archivo",sans-serif;letter-spacing:.06em;text-transform:uppercase;color:#ff3a44}
+@media (max-width:820px){.plates{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:520px){
+  main{justify-content:flex-start;padding-top:34px}
+  .plates{grid-template-columns:1fr;gap:22px;width:min(100%,340px);margin-top:24px}
+  .plate:nth-child(odd){margin-right:18px}.plate:nth-child(even){margin-left:18px}
+}
+@media (prefers-reduced-motion:reduce){.plate{animation:none}}
+</style>
+</head>
+<body>
+<div class="paper" id="paper" aria-hidden="true"><img src="paper/p01.jpg" alt="" class="on"><img src="paper/p02.jpg" alt=""><img src="paper/p03.jpg" alt=""><img src="paper/p04.jpg" alt=""><img src="paper/p05.jpg" alt=""><img src="paper/p06.jpg" alt=""><img src="paper/p07.jpg" alt=""><img src="paper/p08.jpg" alt=""><img src="paper/p09.jpg" alt=""><img src="paper/p10.jpg" alt=""><img src="paper/p11.jpg" alt=""><img src="paper/p12.jpg" alt=""><img src="paper/p13.jpg" alt=""><img src="paper/p14.jpg" alt=""><img src="paper/p15.jpg" alt=""></div>
+<main>
+  <h2>Reviews</h2>
+  <p class="sub">Totally Real, Non-Fabricated, Extremely Trustworthy Reviews</p>
+  <div class="plates">
+    <div class="plate" style="--d:0s"><div class="pf" style="--ry:9deg;--rz:-2.5deg"><span class="hearts" aria-label="5 out of 5 hearts">♥♥♥♥♥</span><q>This hoodie cured my receding hairline!</q><p>Chad Henderson</p></div></div>
+    <div class="plate" style="--d:-1.7s"><div class="pf" style="--ry:-8deg;--rz:2deg"><span class="hearts" aria-label="1 out of 5 hearts">♥</span><q>Bodacious stuff</q><p>Brenda Schultz</p></div></div>
+    <div class="plate" style="--d:-3.4s"><div class="pf" style="--ry:8deg;--rz:-1.5deg"><span class="hearts" aria-label="5 out of 5 hearts">♥♥♥♥♥</span><q>I emptied my savings on as many couch chair t shirts as possible. I am no longer able to afford rent or food but I feel fulfilled for the most part</q><p>Dale Kowalski</p></div></div>
+    <div class="plate" style="--d:-5.1s"><div class="pf" style="--ry:-9deg;--rz:2.5deg"><span class="hearts" aria-label="5 out of 5 hearts">♥♥♥♥♥</span><q>I like trains, fish and Lilac Merchandise</q><p>Tammy Jorgensen</p></div></div>
+  </div>
+</main>
+<script>
+/* the red paper flickers through its 15 frames like the banner's background; still under reduced motion */
+const pf = document.querySelectorAll("#paper img"); let pi = 0;
+if (!matchMedia("(prefers-reduced-motion: reduce)").matches) setInterval(() => { pf[pi].classList.remove("on"); pi = (pi + 1) % pf.length; pf[pi].classList.add("on"); }, 233);
+</script>
+</body>
+</html>

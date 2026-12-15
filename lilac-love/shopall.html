@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Shop all</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=VT323&family=Archivo:wdth,wght@125,800&display=swap">
+<style>
+/* SHOP ALL: the red twin of the "Play to win" pill. Same chrome rim and shape, but a glossy red body with black type. */
+@font-face{font-family:"Benzin";src:url("fonts/Benzin-ExtraBold.ttf") format("truetype");font-weight:800;font-display:swap}
+html,body{margin:0;height:100%;background:transparent;overflow:hidden}
+body{display:grid;place-items:center}
+.pill{--cr:linear-gradient(160deg,#ff8a90 0%,#5a0610 9%,#000 22%,#2a2a2e 34%,#000 46%,#ff2a33 63%,#1a0003 72%,#000 84%,#ff5a62 100%);
+  display:flex;align-items:center;gap:12px;min-height:54px;padding:7px 26px 5px 18px;border-radius:99px;border:3px solid transparent;text-decoration:none;
+  background:radial-gradient(ellipse 80% 45% at 50% 6%,rgba(255,240,240,.55),transparent 70%) padding-box,linear-gradient(#ff3a42,#d8141d 48%,#a00a12 78%,#6a0309) padding-box,var(--cr) border-box;
+  box-shadow:0 3px 0 #000,0 6px 14px rgba(30,0,2,.5),inset 0 -2px 6px rgba(60,0,4,.45);color:#000;
+  font:800 15px/1.1 "Benzin","Archivo",system-ui,sans-serif;font-stretch:125%;text-transform:uppercase;letter-spacing:.02em;
+  text-shadow:0 1px 0 rgba(255,150,155,.45);transition:transform .15s,filter .15s;-webkit-tap-highlight-color:transparent}
+.pill:hover{transform:translateY(-2px);filter:brightness(1.08)}
+.pill:active{transform:translateY(1px)}
+.pill:focus-visible{outline:2px solid #fff;outline-offset:4px}
+.pill svg{width:20px;height:18px;fill:#000;flex:none;filter:drop-shadow(0 1px 0 rgba(255,150,155,.5))}
+.pill span{white-space:nowrap}
+.pill small{display:block;margin-top:2px;font:16px/1 "VT323",ui-monospace,monospace;color:#2a0306;text-transform:none;letter-spacing:.02em;text-shadow:none}
+.pill i{font-style:normal;font-size:20px;line-height:1;margin-left:4px}
+@media (max-width:360px){.pill{font-size:12px;min-height:48px;padding:5px 20px 3px 14px}.pill small{font-size:14px}}
+</style>
+</head>
+<body>
+<a class="pill" id="go" href="https://lilacloveof.wixsite.com/lilac-love-merch-sto/category/all-products" target="_top" aria-label="Shop all Lilac Love merch">
+  <svg viewBox="0 0 40 36" aria-hidden="true"><path d="M20 35C8 26 1 19 1 11 1 5 6 1 11 1c4 0 7 2 9 5 2-3 5-5 9-5 5 0 10 4 10 10 0 8-7 15-19 24z"/></svg>
+  <span>Shop all <i aria-hidden="true">→</i><small>See the whole drop</small></span>
+</a>
+</body>
+</html>
