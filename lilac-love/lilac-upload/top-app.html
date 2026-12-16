@@ -972,7 +972,9 @@ function drawUfo(now, dt) {
   const g = ux; g.clearRect(0, 0, UW, UH);
   if (!U && now > nextUfo && !RM) {
     const tx = ufoSpot(), sc = PX / 4 * 1.4;
-    U = { t: 0, tx, sc, x0: UW + 80, y0: 20, hy: OFF + 40 * sc, vic: newPed(tx - 46 * PX, 1, { held: false }) };
+    /* phones: hover just above the ARCADE sign so it's in view (desktop keeps its spot near the top of the street) */
+    const arcTop = $("arcade").getBoundingClientRect().top - ufoC.getBoundingClientRect().top;
+    U = { t: 0, tx, sc, x0: UW + 80, y0: 20, hy: UW <= 700 ? Math.max(OFF + 30 * sc, arcTop - 14 * sc) : OFF + 40 * sc, vic: newPed(tx - 46 * PX, 1, { held: false }) };
     U.vic.sp = 46 * PX / 3.2; peds.push(U.vic);
   }
   if (!U) return;
@@ -986,9 +988,9 @@ function drawUfo(now, dt) {
   const groundY = UH - cssPx("--road") + cssPx("--road") * .21;
   if (beam > 0) {
     const bw = 34 * U.sc, gr = g.createLinearGradient(0, sy, 0, groundY);
-    gr.addColorStop(0, `rgba(235,226,255,${.42 * beam})`); gr.addColorStop(1, `rgba(235,226,255,${.12 * beam})`);
+    gr.addColorStop(0, `rgba(255,130,215,${.5 * beam})`); gr.addColorStop(1, `rgba(255,150,220,${.16 * beam})`);   /* pink tractor beam */
     g.fillStyle = gr; g.beginPath(); g.moveTo(sx - bw * .5, sy + 8 * U.sc); g.lineTo(sx + bw * .5, sy + 8 * U.sc); g.lineTo(sx + bw * 1.5, groundY + 6); g.lineTo(sx - bw * 1.5, groundY + 6); g.closePath(); g.fill();
-    g.fillStyle = `rgba(255,255,255,${.6 * beam})`; for (let k = 0; k < 10; k++) { const yy = groundY - ((t * 60 + k * 37) % (groundY - sy)), xx = sx + Math.sin(k * 7 + t) * bw * .8; g.fillRect(xx, yy, 2, 2); }
+    g.fillStyle = `rgba(255,220,245,${.75 * beam})`; for (let k = 0; k < 10; k++) { const yy = groundY - ((t * 60 + k * 37) % (groundY - sy)), xx = sx + Math.sin(k * 7 + t) * bw * .8; g.fillRect(xx, yy, 2, 2); }
   }
   /* lift the victim up the beam */
   if (V.held && t > 4.4) {
