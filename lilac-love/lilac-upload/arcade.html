@@ -23,12 +23,12 @@ body::after{content:"";position:fixed;left:0;right:0;bottom:0;height:22vh;z-inde
   -webkit-mask:linear-gradient(transparent,#000 60%);mask:linear-gradient(transparent,#000 60%)}
 header{text-align:center;padding:26px 14px 6px;position:relative}
 .marq{display:inline-block;position:relative;padding:18px 34px 14px;border-radius:18px;background:#1d1546;box-shadow:0 0 0 4px var(--pink),0 0 40px rgba(255,143,224,.5),inset 0 0 30px rgba(255,143,224,.25)}
-.marq h1{margin:0;font:400 clamp(34px,7vw,78px)/1 "Monoton",var(--f);color:#ffd0f4;text-shadow:0 0 8px #ff8fe0,0 0 22px #ff8fe0,0 0 44px #ff4fd0;letter-spacing:.04em;animation:flick 6s infinite}
-@keyframes flick{0%,46%,50%,100%{opacity:1}47%{opacity:.4}48%{opacity:1}49%{opacity:.6}}
+.marq h1{margin:0;font:400 clamp(34px,7vw,78px)/1 "Monoton",var(--f);color:#ffd0f4;text-shadow:0 0 8px #ff8fe0,0 0 22px #ff8fe0,0 0 44px #ff4fd0;letter-spacing:.04em;animation:flick 6s ease-in-out infinite}
+@keyframes flick{0%,100%{opacity:1}50%{opacity:.82}}
 .bulbs{position:absolute;inset:-12px;pointer-events:none}
-.bulbs i{position:absolute;width:8px;height:8px;border-radius:50%;background:var(--yel);box-shadow:0 0 8px var(--yel);animation:chase 1s steps(1) infinite}
-.bulbs i:nth-child(odd){animation-delay:-.5s}
-@keyframes chase{50%{background:#5a3f7a;box-shadow:none}}
+.bulbs i{position:absolute;width:8px;height:8px;border-radius:50%;background:var(--yel);box-shadow:0 0 8px var(--yel);animation:chase 2.6s ease-in-out infinite}
+.bulbs i:nth-child(odd){animation-delay:-1.3s}
+@keyframes chase{50%{background:#b89a6a;box-shadow:0 0 3px var(--yel)}}
 .sub{font:400 22px/1 "VT323",monospace;color:var(--cyan);margin:16px 0 0;letter-spacing:.1em;text-shadow:0 0 8px var(--cyan)}
 .top{position:fixed;left:14px;top:14px;z-index:5;display:flex;gap:10px}
 .exit{font:400 10px/1 var(--f);color:#fff;text-decoration:none;background:#b22228;padding:11px 13px 9px;border-radius:9px;box-shadow:0 0 0 2px #ff8a90,0 3px 0 #000,0 0 18px rgba(255,60,70,.5);cursor:pointer;border:0}
@@ -46,8 +46,8 @@ header{text-align:center;padding:26px 14px 6px;position:relative}
 .crt::after{content:"";position:absolute;inset:0;background:repeating-linear-gradient(rgba(0,0,0,.28) 0 1px,transparent 1px 3px);pointer-events:none}
 .crt .att{position:absolute;inset:0;display:grid;place-items:center;align-content:center;gap:8px;font:400 8px/1.4 var(--f);color:var(--c);text-shadow:0 0 6px var(--c);padding:6px}
 .crt .att .big{font-size:11px;color:#fff}
-.crt .att .blink{animation:bl 1s steps(1) infinite}
-@keyframes bl{50%{opacity:0}}
+.crt .att .blink{animation:bl 2.4s ease-in-out infinite}
+@keyframes bl{50%{opacity:.4}}
 .crt .sprite{position:absolute;bottom:10px;left:-20px;width:12px;height:12px;background:var(--yel);border-radius:50%;clip-path:polygon(0 0,100% 0,100% 30%,50% 50%,100% 70%,100% 100%,0 100%);animation:run 4s linear infinite}
 @keyframes run{to{left:110%}}
 .cab .panel{height:52px;margin:10px -6px 0;background:linear-gradient(#5a48a6,#3e2f8f);border-radius:8px 8px 0 0;position:relative;box-shadow:0 -3px 0 #7a68c6 inset}
@@ -121,7 +121,7 @@ function open(g) {
   credits++; setCr();
   const s = $("scr"); s.style.setProperty("--pc", g.color); $("play").style.setProperty("--pc", g.color);
   s.innerHTML = g.url ? `<iframe src="${g.url}" allow="autoplay; fullscreen; gamepad" title="${g.title}"></iframe>`
-    : `<div class="soon"><div>COMING SOON</div><div style="font-size:9px;color:#fff">A NEW GAME IS BEING<br>WIRED INTO THIS CABINET</div><div class="blink" style="animation:bl 1s steps(1) infinite">INSERT COIN</div></div>`;
+    : `<div class="soon"><div>COMING SOON</div><div style="font-size:9px;color:#fff">A NEW GAME IS BEING<br>WIRED INTO THIS CABINET</div><div class="blink" style="animation:bl 2.4s ease-in-out infinite">INSERT COIN</div></div>`;
   $("play").classList.add("on"); $("back").focus();
 }
 function close() { $("play").classList.remove("on"); $("scr").innerHTML = ""; }
