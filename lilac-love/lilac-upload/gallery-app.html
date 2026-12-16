@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
-<title>Lilac Love Art Gallery</title>
+<title>Tall Girl Gallery</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;600;800;900&family=Playfair+Display+SC:wght@700;900&family=Press+Start+2P&display=swap">
 <style>
@@ -79,7 +79,7 @@ input[type=color]{width:52px;height:28px;border:0;background:none;padding:0;curs
 <a id="exitBtn" href="https://lilacloveof.wixsite.com/lilac-love-merch-sto" target="_top" aria-label="Leave the gallery and go back to the store">EXIT ✕</a>
 <div id="stick" aria-hidden="true"><div id="knob"></div></div>
 
-<div id="intro" aria-hidden="true"><div class="ttl">THE LILAC GALLERY</div><div class="skip">tap to skip</div></div>
+<div id="intro" aria-hidden="true"><div class="ttl">TALL GIRL GALLERY</div><div class="skip">tap to skip</div></div>
 
 <div class="ov" id="viewOv" role="dialog" aria-modal="true" aria-label="Painting">
   <div class="card view">
@@ -208,7 +208,7 @@ const facade = new THREE.Group(); facade.position.set(0, 0, RD / 2 + .31); scene
   for (const s of [-1, 1]) { const p = new THREE.Mesh(new THREE.PlaneGeometry(side, RH), std({ map: glassT, roughness: .15, metalness: .4, emissive: "#fff", emissiveMap: glassT, emissiveIntensity: .25 })); p.position.set(s * (DOOR_W / 2 + side / 2), RH / 2, 0); facade.add(p); }
   const band = box(RW + .6, 1.2, .5, std({ color: "#f3f2f8", roughness: .6 })); band.position.set(0, RH + .6, 0); facade.add(band);
   const lintel = box(DOOR_W, RH - DOOR_H, .1, std({ color: "#f3f2f8", roughness: .6 })); lintel.position.set(0, DOOR_H + (RH - DOOR_H) / 2, 0); facade.add(lintel);
-  const name = sign("ART GALLERY", 7, .8, "#16151f", "900 150px Archivo, 'Arial Black', sans-serif", false); name.position.set(0, RH + .6, .26); facade.add(name);
+  const name = sign("TALL GIRL GALLERY", 9.5, .8, "#16151f", "900 150px Archivo, 'Arial Black', sans-serif", false); name.position.set(0, RH + .6, .26); facade.add(name);
   const canopy = box(6, .14, 2.2, std({ color: "#f3f2f8", roughness: .5 })); canopy.position.set(0, DOOR_H + .25, 1.1); facade.add(canopy);
   for (const x of [-2, 0, 2]) { const dl = new THREE.Mesh(new THREE.CircleGeometry(.12, 20), new THREE.MeshBasicMaterial({ color: "#fff5dc" })); dl.rotation.x = Math.PI / 2; dl.position.set(x, DOOR_H + .17, 1.2); facade.add(dl); }
   const open = sign("OPEN NOW", 2.2, .42, "#fff1a8", "400 120px 'Press Start 2P', monospace", true); open.position.set(0, DOOR_H + .68, 2.12); facade.add(open);
