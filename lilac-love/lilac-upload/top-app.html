@@ -12,7 +12,7 @@
    red-paper flames that run straight into the red banner underneath (the merch is in hell).
    Heights are fixed so the Wix embed can be sized to match: desktop 2000px, phones (≤700px) 1560px. */
 :root{--sky:760px;--street:520px;--soil:520px;--fire:140px;--road:128px}
-@media (max-width:700px){:root{--sky:580px;--street:470px;--soil:400px;--fire:110px;--road:104px}}
+@media (max-width:700px){:root{--sky:470px;--street:470px;--soil:400px;--fire:110px;--road:104px}}
 *{box-sizing:border-box}
 html,body{margin:0;background:#b22228;overflow:hidden}
 body{position:relative;height:calc(var(--sky) + var(--street) + var(--soil) + var(--fire));font-family:"Press Start 2P",monospace}
@@ -23,7 +23,7 @@ canvas{display:block}
 #logo svg{display:block;width:100%;height:auto;overflow:visible}
 
 /* street level */
-#street{position:absolute;left:0;right:0;top:var(--sky);height:var(--street);overflow:visible}
+#street{position:absolute;left:0;right:0;top:var(--sky);height:var(--street);overflow:visible;overflow-x:clip}
 .row{position:absolute;left:0;right:0;bottom:var(--road);display:flex;justify-content:center;align-items:flex-end;gap:0}
 .fill{flex:none;display:block}
 .lamp{flex:none;width:34px;height:190px;margin:0 6px}
@@ -33,7 +33,7 @@ canvas{display:block}
   background-image:linear-gradient(90deg,rgba(120,110,190,.35) 2px,transparent 2px),linear-gradient(#d3cdf6,#bdb6ee);background-size:64px 100%,100% 100%}
 .road .curb{position:absolute;left:0;right:0;top:26%;height:6%;background:#8d87cf}
 .road .tar{position:absolute;left:0;right:0;top:32%;bottom:0;background:linear-gradient(#5c5797,#4d4887)}
-.road .tar::after{content:"";position:absolute;left:0;right:0;top:48%;height:5px;background:repeating-linear-gradient(90deg,#efe9ff 0 46px,transparent 46px 92px);opacity:.75;animation:none}
+.road .tar::after{content:"";position:absolute;left:0;right:0;top:calc(48% - 4px);height:9px;background:linear-gradient(#ffd23f 0 3px,transparent 3px 6px,#ffd23f 6px 9px);opacity:.9}
 
 /* the two clickable buildings */
 .bld{position:relative;flex:none;display:block;cursor:pointer;text-decoration:none;outline:none;-webkit-tap-highlight-color:transparent;
@@ -70,6 +70,7 @@ canvas{display:block}
 @keyframes open{0%,100%{opacity:1}50%{opacity:.72}}
 
 #cars{position:absolute;left:0;bottom:0;width:100%;height:calc(var(--road) + 70px);pointer-events:none;image-rendering:pixelated;z-index:3}
+#ufo{position:absolute;left:0;top:-140px;width:100%;height:calc(100% + 140px);pointer-events:none;z-index:4}
 #soil{position:absolute;left:0;width:100%;top:calc(var(--sky) + var(--street));height:var(--soil)}
 #fire{position:absolute;left:0;width:100%;bottom:0;height:calc(var(--fire) + 150px);filter:saturate(.7) brightness(1.02)}
 @media (prefers-reduced-motion:reduce){.bld,.neon,.blink,.scr,.bulb,.win,.open,.tag{animation:none!important}}
@@ -151,6 +152,7 @@ canvas{display:block}
   </div>
   <div class="road" aria-hidden="true"><div class="walk"></div><div class="curb"></div><div class="tar"></div></div>
   <canvas id="cars" aria-hidden="true"></canvas>
+  <canvas id="ufo" aria-hidden="true"></canvas>
 </div>
 
 <canvas id="soil" aria-hidden="true"></canvas>
@@ -245,8 +247,10 @@ function carLot(maxW) {
   el("rect", { x: 162, y: 128, width: 260, height: 92, fill: "#fff1c8", opacity: .55, class: "win", style: "--d:12s;--dl:-4s" }, s);
   /* a car on display inside */
   el("path", { d: "M196 212 v-12 q0-6 6-6 h12 l12-14 h34 l12 14 h6 q6 0 6 6 v12 z", fill: "#9b7bff", opacity: .9 }, s);
+  el("path", { d: "M222 193 l9-11 h12 v11 z M246 182 h12 l9 11 h-21 z", fill: "#dff3ff", opacity: .95 }, s);
   for (const wx of [212, 262]) el("circle", { cx: wx, cy: 212, r: 7, fill: "#141020", opacity: .85 }, s);
   el("path", { d: "M312 212 v-12 q0-6 6-6 h12 l12-14 h34 l12 14 h6 q6 0 6 6 v12 z", fill: "#ff8fe0", opacity: .9 }, s);
+  el("path", { d: "M338 193 l9-11 h12 v11 z M362 182 h12 l9 11 h-21 z", fill: "#dff3ff", opacity: .95 }, s);
   for (const wx of [328, 378]) el("circle", { cx: wx, cy: 212, r: 7, fill: "#141020", opacity: .85 }, s);
   for (let x = 160; x <= 424; x += 44) el("rect", { x: x - 1, y: 126, width: 3, height: 96, fill: "#c9ccdf" }, s);
   el("rect", { x: 160, y: 125, width: 264, height: 4, fill: "#c9ccdf" }, s);
@@ -277,7 +281,6 @@ function carLot(maxW) {
     const tilt = i === 2 ? "rotate(-2.5 " + (x + 14) + " 230)" : "";
     const car = el("g", { transform: tilt }, s);
     el("path", { d: `M${x} 230 v-14 q0-6 6-6 h10 l10-12 h28 l10 12 h4 q6 0 6 6 v14 z`, fill: cc[i], stroke: "#1d1546", "stroke-width": 2 }, car);
-    el("rect", { x: x + 30, y: 212, width: 16, height: 16, fill: doors[i], stroke: "#1d1546", "stroke-width": 1 }, car);
     el("path", { d: `M${x + 18} 209 l8-10 h11 v10 z`, fill: "#bfe9ff" }, car); el("path", { d: `M${x + 41} 199 h11 l8 10 h-19 z`, fill: "#bfe9ff" }, car);
     el("path", { d: `M${x + 22} 201 l4 3 l-2 3 l5 1 M${x + 27} 204 l3 -3`, fill: "none", stroke: "#ffffff", "stroke-width": 1 }, car);
     for (const [rx, ry, rr] of [[x + 8, 220, 3.5], [x + 60, 224, 4], [x + 50, 216, 2.5]]) el("circle", { cx: rx, cy: ry, r: rr, fill: "#8a4a2a", opacity: .85 }, car);
@@ -342,7 +345,10 @@ function layout() {
   /* fill whatever height the Wix embed gives us: extra height goes to the sky, the street and the fire */
   const ds = document.documentElement.style; ["--sky", "--street", "--soil", "--fire"].forEach(v => ds.removeProperty(v));
   const extra = innerHeight - (cssPx("--sky") + cssPx("--street") + cssPx("--soil") + cssPx("--fire"));
-  if (extra > 4) { ds.setProperty("--sky", cssPx("--sky") + extra * .7 + "px"); ds.setProperty("--street", cssPx("--street") + extra * .3 + "px"); }
+  if (extra > 4) {
+    const ph = innerWidth <= 700, k = ph ? [.22, .28, .3, .2] : [.7, .3, 0, 0];   /* phones: keep the city high, spend the extra underground */
+    ["--sky", "--street", "--soil", "--fire"].forEach((v, i) => { if (k[i]) ds.setProperty(v, cssPx(v) + extra * k[i] + "px"); });
+  }
   else if (extra < -4) {   /* Wix shrinks this section on narrower windows: squeeze the sky, soil and fire so nothing is cut off */
     const d = -extra, sky = cssPx("--sky"), soil = cssPx("--soil"), fire = cssPx("--fire");
     const dSky = Math.min(sky - 380, d * .55), dSoil = Math.min(soil - 260, d * .3), dFire = Math.min(fire - 70, d - dSky - dSoil);
@@ -400,9 +406,9 @@ function layout() {
   row(HS + 70, 80, 200, 60, 140, "#7d80cf", ["#ffe8c2", "#f7cdf6", "#fff4d6"], .45, 1);
   row(HS + 170, 110, 280, 70, 160, "#6a6cbe", ["#ffe2b0", "#ffd2f2"], .5, 1);
   /* fog between rows */
-  const s = rowCtx; const fog = s.createLinearGradient(0, HS - 120, 0, HS + 60); fog.addColorStop(0, "rgba(220,205,250,0)"); fog.addColorStop(1, "rgba(220,205,250,.35)");
-  s.fillStyle = fog; s.fillRect(0, HS - 120, W, 180);
-  towers(); drawSoil(); buildRow(); fireLayout(); carsLayout();
+  const s = rowCtx; const fog = s.createLinearGradient(0, HS - 140, 0, HS + 200); fog.addColorStop(0, "rgba(220,205,250,0)"); fog.addColorStop(.45, "rgba(220,205,250,.3)"); fog.addColorStop(1, "rgba(220,205,250,0)");
+  s.fillStyle = fog; s.fillRect(0, HS - 140, W, 340);
+  towers(); drawSoil(); buildRow(); fireLayout(); carsLayout(); ufoLayout();
 }
 /* the two towers are drawn each frame (not baked into the skyline) so they can dodge the pink plane:
    every few minutes (first at 45 s) a pink plane heads for them; they bend away from each other, the plane
@@ -410,8 +416,8 @@ function layout() {
    ?plane=1 starts it after 2 s. */
 let TW = [], plane = null, nextPlane = 45;
 function towers() {
-  const phone = W <= 700, tw = W * (phone ? .13 : .072), gap = W * (phone ? .035 : .02), x1 = W * (phone ? .6 : .76), x2 = x1 + tw + gap;
-  const tops = [HS * (phone ? .5 : .56), HS * (phone ? .54 : .6)], base = HS + 160;
+  const phone = W <= 700, tw = W * (phone ? .12 : .072), gap = W * (phone ? .035 : .02), x1 = W * (phone ? .66 : .76), x2 = x1 + tw + gap;
+  const tops = [HS * (phone ? .66 : .56), HS * (phone ? .7 : .6)], base = HS + 160;
   TW = [[x1, tops[0]], [x2, tops[1]]].map(([x, top], k) => {
     const H = Math.round(base - top), c = document.createElement("canvas"); c.width = Math.ceil(tw); c.height = H;
     const s = c.getContext("2d");
@@ -693,9 +699,9 @@ function drawCar(g, c) {
   for (const wx of [3, 18]) { P(g, wx, 8, 5, 3, "#141020"); P(g, wx + 1, 7.5, 3, 4, "#141020"); P(g, wx + 2, 9, 1, 1, hub); }
   g.restore();
 }
-function drawGuy(g, gy) {
-  const L = lanes[0];
-  g.save(); g.translate(Math.round(gy.x), Math.round(L.y + 2 * PX - 14 * PX));
+function drawGuy(g, gy, footY) {
+  const L = lanes[0], fy = footY == null ? L.y + 2 * PX : footY;
+  g.save(); g.translate(Math.round(gy.x), Math.round(fy - 14 * PX));
   if (gy.face < 0) { g.translate(8 * PX, 0); g.scale(-1, 1); }
   const skin = "#f2c29b", o = "#1d1546", hop = gy.hop ? -1 : 0;
   g.translate(0, hop * PX);
@@ -787,6 +793,7 @@ function stepCars(now, dt) {
 function drawCars(now, dt) {
   stepCars(now, dt);
   const g = cx2; g.clearRect(0, 0, CW, CH); g.imageSmoothingEnabled = false;
+  stepPeds(now, dt); peds.forEach(p => drawGuy(g, p, walkY()));
   cars.filter(c => c.lane === 1).forEach(c => drawCar(g, c));
   cars.filter(c => c.lane === 0).forEach(c => drawCar(g, c));
   if (ev && ev.A && !ev.A.hidden) { drawGuy(g, ev.B); drawGuy(g, ev.A); }
@@ -808,13 +815,84 @@ function drawCars(now, dt) {
   }
 }
 
+
+/* ---------- people strolling the sidewalk now and then, and every 2 minutes a UFO beams one up
+   in front of the arcade (between the arcade and the tree). ?ufo=1 starts it after 2 s. ---------- */
+let peds = [], pedT = 4;
+const HAIR = ["#3a2416", "#e8c46a", "#1d1546", "#b5651d", "#d9d6ef", "#ff8fe0"], TOPS = ["#ff5a62", "#3a86ff", "#2fbf71", "#ff9f1c", "#9b7bff", "#7ef7ff", "#f6f3ff"];
+const walkY = () => 70 + cssPx("--road") * .21;
+const pick = a => a[Math.floor(Math.random() * a.length)];
+function newPed(x, dir, extra) { return Object.assign({ x, dir, face: dir, sp: R(24, 38) * PX / 3, shirt: pick(TOPS), hair: pick(HAIR), t: Math.random() * 3 }, extra || {}); }
+function stepPeds(now, dt) {
+  pedT -= dt;
+  if (pedT <= 0 && peds.length < 3 && !RM) {
+    const dir = Math.random() < .5 ? 1 : -1, x = dir > 0 ? -10 * PX : CW + 2 * PX;
+    peds.push(newPed(x, dir)); if (Math.random() < .3) peds.push(newPed(x - dir * 12 * PX, dir));
+    pedT = R(9, 22);
+  }
+  for (const p of peds) { if (p.held) continue; p.t += dt; p.x += p.dir * p.sp * dt; p.step = Math.floor(p.t * 6) % 2; p.face = p.dir; }
+  peds = peds.filter(p => !p.gone && p.x > -20 * PX && p.x < CW + 20 * PX);
+}
+const ufoC = $("ufo"), ux = ufoC.getContext("2d");
+let U = null, nextUfo = new URLSearchParams(location.search).get("ufo") ? 2 : 35, UW = 0, UH = 0, OFF = 140;
+function ufoLayout() { UW = innerWidth; UH = cssPx("--street") + OFF; ufoC.width = UW; ufoC.height = Math.round(UH); U = null; }
+function ufoSpot() {
+  /* between the arcade and the first tree after it (phones: just past the arcade's right side) */
+  const st = $("street").getBoundingClientRect(), a = $("arcade").getBoundingClientRect(), tr = $("midfill").querySelector("svg");
+  if (!tr) return a.right - 14 * PX - st.left;
+  return Math.max(a.right - 6, (a.right + tr.getBoundingClientRect().left) / 2) - st.left;
+}
+function drawUfoShip(g, x, y, sc, t) {
+  g.save(); g.translate(x, y); g.scale(sc, sc);
+  const body = g.createLinearGradient(0, -6, 0, 14); body.addColorStop(0, "#e9e4ff"); body.addColorStop(1, "#8f86d4");
+  g.fillStyle = "rgba(191,233,255,.85)"; g.beginPath(); g.ellipse(0, -8, 20, 15, 0, Math.PI, 0); g.fill();
+  g.fillStyle = "rgba(255,255,255,.5)"; g.beginPath(); g.ellipse(-6, -14, 6, 4, -.4, 0, 6.283); g.fill();
+  g.fillStyle = body; g.beginPath(); g.ellipse(0, 0, 50, 12, 0, 0, 6.283); g.fill();
+  g.fillStyle = "#5b4fa6"; g.beginPath(); g.ellipse(0, 4, 30, 6, 0, 0, Math.PI); g.fill();
+  for (let i = 0; i < 7; i++) { const a = -1.2 + i * .4, lx = Math.sin(a) * 40, ly = Math.cos(a) * 5; g.fillStyle = `hsla(${(i * 50 + t * 40) % 360},85%,75%,${.65 + .25 * Math.sin(t * 1.4 + i)})`; g.beginPath(); g.arc(lx, ly, 3, 0, 6.283); g.fill(); }
+  g.restore();
+}
+function drawUfo(now, dt) {
+  const g = ux; g.clearRect(0, 0, UW, UH);
+  if (!U && now > nextUfo && !RM) {
+    const tx = ufoSpot(), sc = PX / 4 * 1.4;
+    U = { t: 0, tx, sc, x0: UW + 80, y0: 20, hy: OFF + 40 * sc, vic: newPed(tx - 46 * PX, 1, { held: false }) };
+    U.vic.sp = 46 * PX / 3.2; peds.push(U.vic);
+  }
+  if (!U) return;
+  U.t += dt; const t = U.t, V = U.vic;
+  /* the victim walks to the spot, stops, looks up */
+  if (!V.held) { if (V.x >= U.tx - 4 * PX) { V.x = U.tx - 4 * PX; V.held = true; V.step = 0; V.face = 1; } }
+  /* ship: glide in, hover, beam, leave */
+  const inT = easeIO((t - .8) / 2.6), outT = easeIO((t - 9.2) / 1.6);
+  const sx = U.x0 + (U.tx - U.x0) * inT + (-160 - U.tx) * outT, sy = U.y0 + (U.hy - U.y0) * inT + (-60 - U.hy) * outT + Math.sin(t * 2) * 4;
+  const beam = Math.min(easeIO((t - 3.8) / .6), 1 - easeIO((t - 8.2) / .6));
+  const groundY = UH - cssPx("--road") + cssPx("--road") * .21;
+  if (beam > 0) {
+    const bw = 34 * U.sc, gr = g.createLinearGradient(0, sy, 0, groundY);
+    gr.addColorStop(0, `rgba(235,226,255,${.42 * beam})`); gr.addColorStop(1, `rgba(235,226,255,${.12 * beam})`);
+    g.fillStyle = gr; g.beginPath(); g.moveTo(sx - bw * .5, sy + 8 * U.sc); g.lineTo(sx + bw * .5, sy + 8 * U.sc); g.lineTo(sx + bw * 1.5, groundY + 6); g.lineTo(sx - bw * 1.5, groundY + 6); g.closePath(); g.fill();
+    g.fillStyle = `rgba(255,255,255,${.6 * beam})`; for (let k = 0; k < 10; k++) { const yy = groundY - ((t * 60 + k * 37) % (groundY - sy)), xx = sx + Math.sin(k * 7 + t) * bw * .8; g.fillRect(xx, yy, 2, 2); }
+  }
+  /* lift the victim up the beam */
+  if (V.held && t > 4.4) {
+    const lift = easeIO((t - 4.4) / 3.4);
+    if (!V.lifted) { V.lifted = true; V.gone = true; peds = peds.filter(p => p !== V); }
+    const y = groundY + (sy + 6 * U.sc - groundY) * lift, s = 1 - .55 * lift;
+    if (lift < 1) { g.save(); g.translate(U.tx, y); g.rotate(Math.sin(t * 3) * .25 * lift); g.scale(s * Math.cos(t * 2.5 * lift + .001) || .01, s); g.imageSmoothingEnabled = false; drawGuy(g, Object.assign({}, V, { x: -4 * PX, step: 0, hop: false }), 0); g.restore(); }
+    if (t > 4.5 && t < 6.2) { g.font = `400 ${PX * 3 + 2}px "Press Start 2P", monospace`; g.textAlign = "center"; g.fillStyle = "#1d1546"; g.fillText("WHOA!", U.tx + 2, y - 16 * PX + 2); g.fillStyle = "#ffffff"; g.fillText("WHOA!", U.tx, y - 16 * PX); }
+  }
+  drawUfoShip(g, sx, sy, U.sc, t);
+  if (t > 11) { U = null; nextUfo = now + 120; }
+}
+
 /* ---------- loop: only runs while a part is on screen ---------- */
 let vis = { bg: true, fire: true, cars: true }, raf = 0, lastMs = 0;
 const io = new IntersectionObserver(es => { for (const e of es) vis[e.target.id] = e.isIntersecting; kick(); });
 function frame(ms) {
   raf = 0; const t = ms / 1000, dt = Math.min(.05, (ms - (lastMs || ms)) / 1000); lastMs = ms;
   if (vis.bg) drawBg(t);
-  if (vis.cars && !RM) drawCars(t, dt);
+  if (vis.cars && !RM) { drawCars(t, dt); drawUfo(t, dt); }
   if (vis.fire) drawFire(t);
   if (!RM && (vis.bg || vis.fire || vis.cars)) raf = requestAnimationFrame(frame);
 }
