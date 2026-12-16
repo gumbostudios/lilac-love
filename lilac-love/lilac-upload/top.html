@@ -440,7 +440,7 @@ function drawSoil() {
 
 /* ---------- red-paper flames rising into the bedrock ---------- */
 const fire = $("fire"), fx = fire.getContext("2d"), papers = [];
-for (let i = 1; i <= 15; i++) { const im = new Image(); im.src = "paper/p" + String(i).padStart(2, "0") + ".jpg"; papers.push(im); }
+for (let i = 1; i <= 15; i++) { const im = new Image(); im.src = "../paper/p" + String(i).padStart(2, "0") + ".jpg"; papers.push(im); }
 let FH = 0, tongues = [], embers = [];
 function fireLayout() {
   FH = cssPx("--fire") + 200; const fs = .75;
