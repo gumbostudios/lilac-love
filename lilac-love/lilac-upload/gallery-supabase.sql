@@ -1,8 +1,8 @@
--- Tall Girl Gallery visitor wall: storage for the 6 easel paintings.
+-- Tall Girl Gallery visitor wall: storage for the 12 easel paintings.
 -- Paste all of this into Supabase > SQL Editor > New query, and click Run.
 --
 -- How it works
--- - Every new painting takes the slot of the oldest one (slots 0-5 go round in turn).
+-- - Every new painting takes the slot of the oldest one (slots 0-11 go round in turn).
 -- - Paintings show straight away. Anyone can Report one: it comes down at once and its slot shows empty.
 -- - To check reported paintings: Table Editor > paintings, filter hidden = true.
 --   Put one back by setting hidden to false; delete the row to remove it for good.
@@ -11,7 +11,7 @@
 create table if not exists public.paintings (
   id         bigint generated always as identity primary key,
   created_at timestamptz not null default now(),
-  slot       int  not null check (slot between 0 and 5),
+  slot       int  not null check (slot between 0 and 11),
   name       text not null default '' check (char_length(name)  <= 16),
   title      text not null default '' check (char_length(title) <= 28),
   img        text not null check (char_length(img) <= 400000 and img like 'data:image/%'),
@@ -47,7 +47,7 @@ begin
   end if;
   select count(*) into n from paintings;
   insert into paintings (slot, name, title, img, uid)
-  values ((n % 6)::int, left(coalesce(p_name, ''), 16), left(coalesce(p_title, ''), 28), p_img, left(coalesce(p_uid, ''), 40));
+  values ((n % 12)::int, left(coalesce(p_name, ''), 16), left(coalesce(p_title, ''), 28), p_img, left(coalesce(p_uid, ''), 40));
   return json_build_object('ok', true);
 end;
 $$;
