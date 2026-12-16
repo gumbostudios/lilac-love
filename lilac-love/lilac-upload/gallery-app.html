@@ -12,7 +12,7 @@
    - The west wall is the VISITOR WALL: six slots. The easel opens the paint app; a new painting takes the slot of
      the oldest one. Paintings post straight away; anyone can Report one, which hides it until Lilac looks at it.
    - Walk out through the EXIT door (south wall) to get back to the store.
-   Shared storage: paste the Apps Script web-app URL into GALLERY_URL below (see gallery-script.gs). Until then,
+   Shared storage: fill in SB_URL and SB_KEY below (Supabase; see gallery-supabase.sql). Until then,
    paintings are kept in this browser only. */
 :root{--lilac:#c9bff3;--ink:#2a1f55;--gold:#e8c46a;--f:"Press Start 2P",monospace;--s:"Playfair Display SC",Georgia,serif}
 *{box-sizing:border-box}
@@ -165,7 +165,19 @@ window.__gLoaded = true;
 import { RoomEnvironment } from "../vendor/RoomEnvironment.js";
 
 /* ===== settings ===== */
-const GALLERY_URL = "";   /* Apps Script web-app URL (see gallery-script.gs). Empty = this browser only. */
+/* Shared visitor wall on Supabase (see gallery-supabase.sql). Both values come from the Supabase project:
+   Project Settings > API. The key is the public "anon"/"publishable" key, which is safe in a web page.
+   Leave them empty and paintings are kept in each visitor's own browser only. */
+const SB_URL = "https://hykwgbuuucxrphnaugwm.supabase.co";
+const SB_KEY = "sb_publishable_IvTHQO8C2TDhIMUdkCP7lA_8matnCRT";
+const SHARED = !!(SB_URL && SB_KEY);
+async function sb(fn, args) {
+  const h = { "Content-Type": "application/json", apikey: SB_KEY };
+  if (!SB_KEY.startsWith("sb_")) h.Authorization = "Bearer " + SB_KEY;
+  const r = await fetch(SB_URL.replace(/\/$/, "") + "/rest/v1/rpc/" + fn, { method: "POST", headers: h, body: JSON.stringify(args || {}), cache: "no-store" });
+  if (!r.ok) throw new Error("Could not reach the wall. Try again in a minute.");
+  return r.json();
+}
 const STORE_URL = "https://www.lilacslair.com";
 const BLOCK = ["nigger","nigga","faggot","fag","kike","chink","spick","wetback","tranny","rape","cock","dick","pussy","cunt","whore","slut","nazi","hitler"];
 const clean = t => { const s = String(t || "").toLowerCase().replace(/0/g,"o").replace(/[1!|]/g,"i").replace(/3/g,"e").replace(/[@4]/g,"a").replace(/[$5]/g,"s").replace(/[^a-z]/g,""); return !BLOCK.some(w => s.includes(w)); };
@@ -386,7 +398,7 @@ const uid = (() => { try { let u = localStorage.getItem("lilacUid"); if (!u) { u
 const LKEY = "lilacGalleryLocal";
 const localList = () => { try { return JSON.parse(localStorage.getItem(LKEY) || "[]"); } catch (e) { return []; } };
 async function fetchSlots() {
-  if (GALLERY_URL) { try { const r = await fetch(GALLERY_URL + "?t=" + Date.now()); const j = await r.json(); if (Array.isArray(j.slots)) return j.slots; } catch (e) {} }
+  if (SHARED) { try { const rows = await sb("gallery_slots"), out = [null, null, null, null, null, null]; rows.forEach(p => { out[p.slot] = p; }); return out; } catch (e) {} }
   const list = localList().filter(p => !p.hidden), out = [null, null, null, null, null, null];
   list.forEach(p => { out[p.slot] = p; }); return out;
 }
@@ -401,16 +413,16 @@ async function renderSlots() {
   });
 }
 async function postPainting(img, name, title) {
-  if (GALLERY_URL) {
-    const r = await fetch(GALLERY_URL, { method: "POST", body: JSON.stringify({ action: "add", uid, img, name, title }) }); const j = await r.json();
-    if (!j.ok) throw new Error(j.why || "Could not hang it. Try again in a minute."); return;
+  if (SHARED) {
+    const j = await sb("gallery_add", { p_img: img, p_name: name || "", p_title: title || "", p_uid: uid });
+    if (!j || !j.ok) throw new Error((j && j.why) || "Could not hang it. Try again in a minute."); return;
   }
   const list = localList(), n = list.length ? Math.max(...list.map(p => p.n)) + 1 : 0;
   list.push({ id: "l" + n, n, slot: n % 6, img, name, title, at: Date.now() });
   try { localStorage.setItem(LKEY, JSON.stringify(list.slice(-12))); } catch (e) { throw new Error("This browser is out of room for paintings."); }
 }
 async function reportPainting(p) {
-  if (GALLERY_URL) { await fetch(GALLERY_URL, { method: "POST", body: JSON.stringify({ action: "report", uid, id: p.id }) }); return; }
+  if (SHARED) { await sb("gallery_report", { p_id: p.id }); return; }
   const list = localList(); list.forEach(q => { if (q.id === p.id) q.hidden = true; }); localStorage.setItem(LKEY, JSON.stringify(list));
 }
 
