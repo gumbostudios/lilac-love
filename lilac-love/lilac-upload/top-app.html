@@ -346,7 +346,7 @@ function layout() {
   const ds = document.documentElement.style; ["--sky", "--street", "--soil", "--fire"].forEach(v => ds.removeProperty(v));
   const extra = innerHeight - (cssPx("--sky") + cssPx("--street") + cssPx("--soil") + cssPx("--fire"));
   if (extra > 4) {
-    const ph = innerWidth <= 700, k = ph ? [.22, .28, .3, .2] : [.7, .3, 0, 0];   /* phones: keep the city high, spend the extra underground */
+    const ph = innerWidth <= 700, k = ph ? [.22, .28, .3, .2] : [.18, .27, .35, .2];   /* keep the moon and logo in the first screen; spend most of the extra underground */
     ["--sky", "--street", "--soil", "--fire"].forEach((v, i) => { if (k[i]) ds.setProperty(v, cssPx(v) + extra * k[i] + "px"); });
   }
   else if (extra < -4) {   /* Wix shrinks this section on narrower windows: squeeze the sky, soil and fire so nothing is cut off */
@@ -705,7 +705,7 @@ function drawGuy(g, gy, footY) {
   if (gy.face < 0) { g.translate(8 * PX, 0); g.scale(-1, 1); }
   const skin = "#f2c29b", o = "#1d1546", hop = gy.hop ? -1 : 0;
   g.translate(0, hop * PX);
-  P(g, 2, 0, 4, 2, gy.hair); P(g, 2, 1, 4, 4, skin); P(g, 2, 1, 4, 1, gy.hair); P(g, 5, 2, 1, 1, o);
+  P(g, 2, 1, 4, 4, skin); P(g, 6, 2, 1, 1, skin); P(g, 2, 0, 4, 1, gy.hair); P(g, 1, 0, 1, 3, gy.hair); P(g, 2, 1, 2, 2, gy.hair); P(g, 5, 2, 1, 1, o); P(g, 4, 4, 2, 1, "#d9967a");
   P(g, 1, 5, 6, 4, gy.shirt);
   if (gy.punch) { P(g, 6, 5, 4, 2, gy.shirt); P(g, 10, 5, 2, 2, skin); P(g, 0, 6, 1, 3, gy.shirt); }
   else { P(g, 0, 5, 1, 3, gy.shirt); P(g, 7, 5, 1, 3, gy.shirt); P(g, 0, 8, 1, 1, skin); P(g, 7, 8, 1, 1, skin); }
