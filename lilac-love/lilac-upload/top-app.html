@@ -37,13 +37,16 @@ canvas{display:block}
 
 /* the two clickable buildings */
 .bld{position:relative;flex:none;display:block;cursor:pointer;text-decoration:none;outline:none;-webkit-tap-highlight-color:transparent;
-  transition:filter .25s,transform .25s;filter:drop-shadow(0 0 6px var(--gl)) drop-shadow(0 0 0 transparent)}
+  transition:filter .25s,transform .25s}
 .bld svg{display:block;width:100%;height:auto;overflow:visible}
 .bld.arc{--gl:rgba(255,120,220,.45);width:min(330px,21vw);margin:0 4px}
 .bld.gal{--gl:rgba(255,226,140,.45);width:min(400px,26vw);margin:0 4px 10px}
 @media (max-width:700px){.bld.arc{width:41vw}.bld.gal{width:46vw}}
-.bld{animation:idle 3.2s ease-in-out infinite}
-@keyframes idle{50%{filter:drop-shadow(0 0 14px var(--gl)) drop-shadow(0 0 0 transparent)}}
+/* the soft glow behind each building is its own blurred layer that only fades in and out, so the browser never redraws it
+   (animating a drop-shadow filter made Chrome repaint the whole building every frame) */
+.bld::before{content:"";position:absolute;left:4%;right:4%;top:8%;bottom:2%;border-radius:24px;background:var(--gl);filter:blur(16px);
+  opacity:.45;animation:glow 3.2s ease-in-out infinite;will-change:opacity;pointer-events:none;z-index:-1}
+@keyframes glow{50%{opacity:.9}}
 .bld:hover,.bld:focus-visible{animation:none;transform:translateY(-3px);
   filter:drop-shadow(0 0 16px var(--hg)) drop-shadow(0 0 46px var(--hg)) brightness(1.14) saturate(1.15)}
 .bld.arc{--hg:rgba(255,110,225,.95)}
@@ -88,7 +91,7 @@ canvas{display:block}
   background:linear-gradient(to top,rgba(29,21,70,.92) 0%,rgba(36,27,82,.72) 30%,rgba(42,31,85,.38) 62%,rgba(42,31,85,0) 100%)}
 #ants{position:absolute;left:0;width:100%;top:calc(var(--sky) + var(--street) - 40px);height:200px;pointer-events:none;z-index:4}
 #fire{position:absolute;left:0;width:100%;bottom:0;height:calc(var(--fire) + 150px);filter:saturate(.7) brightness(1.02)}
-@media (prefers-reduced-motion:reduce){.bld,.neon,.blink,.scr,.bulb,.win,.open,.tag{animation:none!important}}
+@media (prefers-reduced-motion:reduce){.bld,.bld::before,.neon,.blink,.scr,.bulb,.win,.open,.tag{animation:none!important}}
 </style>
 </head>
 <body>
@@ -638,7 +641,7 @@ function drawSoil() {
   const img = g.createImageData(lw, lh), D = img.data;
   const hex = h => [parseInt(h.slice(1, 3), 16), parseInt(h.slice(3, 5), 16), parseInt(h.slice(5, 7), 16)];
   const LAY = [
-    { base: ["#6e67aa", "#7a73b6", "#655e9f", "#736cb1"].map(hex), crack: hex("#3d376c"), hi: hex("#9c95d2"), sh: hex("#554e8e"), S: 13 },
+    { base: ["#665f96", "#706a9f", "#5e588c", "#6a6499"].map(hex), crack: hex("#38335e"), hi: hex("#8d87b8"), sh: hex("#4e4979"), S: 13 },
     { base: ["#4c4585", "#554e90", "#463f7b", "#504989"].map(hex), crack: hex("#27224a"), hi: hex("#6e67a8"), sh: hex("#3a3469"), S: 15 },
     { base: ["#6a4a40", "#77564a", "#5f4138", "#704f44"].map(hex), crack: hex("#33221d"), hi: hex("#94725f"), sh: hex("#4f362e"), S: 17 }];
   const edge = (frac, amp) => { const a = []; let v = 0; for (let x = 0; x < lw; x++) { if (x % 5 === 0) v = Math.round(R(-amp, amp)); a.push(Math.round(lh * frac) + v); } return a; };
@@ -663,11 +666,28 @@ function drawSoil() {
     D[k * 4] = col[0]; D[k * 4 + 1] = col[1]; D[k * 4 + 2] = col[2]; D[k * 4 + 3] = 255;
   }
   g.putImageData(img, 0, 0);
-  /* broken road edge: chunky blocks of asphalt along the top, a few loose ones below */
-  const blk = (x, y, w, h) => { g.fillStyle = "#837dc0"; g.fillRect(x, y, w, h); g.fillStyle = "#aaa4dc"; g.fillRect(x, y, w, 1); g.fillStyle = "#5d5799"; g.fillRect(x + w - 1, y + 1, 1, h - 1); g.fillRect(x, y + h - 1, w, 1); };
-  g.fillStyle = "#3d376c"; for (let x = 0; x < lw;) { const w = Math.round(R(3, 8)); g.fillRect(x, 0, w, Math.round(R(1, 3))); x += w; }
-  for (let x = 0; x < lw; x += Math.round(R(4, 10))) blk(x, Math.round(R(0, 3)), Math.round(R(3, 7)), Math.round(R(2, 4)));
-  for (let i = 0; i < lw / 22; i++) blk(Math.round(R(0, lw)), Math.round(R(6, 14)), Math.round(R(2, 4)), 2);
+  /* the road's edge breaks off into the stone: a jagged lip of road asphalt, big tilted slabs hanging off it, loose chunks below.
+     Each chunk is a little block turned at an angle: a lit top face, a darker front face, outlined, drawn pixel by pixel so it stays crisp. */
+  const RT = "#8079ac", RT2 = "#6f69a0", RF = "#514c85", RF2 = "#433e74", RK = "#1f1a42";
+  const chunk = (cx, cy, w, t, h, ang) => {
+    const c = Math.cos(ang), s2 = Math.sin(ang), rr = Math.ceil(Math.hypot(w, t + h) / 2) + 2;
+    for (let y = Math.floor(cy - rr); y <= cy + rr; y++) for (let x = Math.floor(cx - rr); x <= cx + rr; x++) {
+      const dx = x + .5 - cx, dy = y + .5 - cy, u = dx * c + dy * s2 + w / 2, v = -dx * s2 + dy * c + (t - h) / 2 + h;   /* v: 0..t top face, t..t+h front */
+      if (u < -.8 || u > w + .8 || v < -.8 || v > t + h + .8) continue;
+      let col = RK;
+      if (u >= 0 && u <= w && v >= 0 && v <= t + h) col = v < t ? (v < 1 ? RT : RT2) : (v < t + h * .5 ? RF : RF2);
+      if (u > w - 1 && u <= w && v >= t) col = RK;
+      g.fillStyle = col; g.fillRect(x, y, 1, 1);
+    }
+  };
+  /* dark crevice under the road, then its ragged lip */
+  g.fillStyle = RK; for (let x = 0; x < lw;) { const w = Math.round(R(2, 5)); g.fillRect(x, 0, w, Math.round(R(3, 7))); x += w; }
+  g.fillStyle = "#4d4887"; for (let x = 0; x < lw;) { const w = Math.round(R(2, 5)); g.fillRect(x, 0, w, Math.round(R(1, 3))); x += w; }
+  const big = ph ? [8, 13] : [11, 20];
+  for (let x = Math.round(R(-6, 2)); x < lw + 8; x += Math.round(R(big[0] * .7, big[1] * .8))) {
+    const w = Math.round(R(big[0], big[1])); chunk(x + w / 2, R(3, 7), w, Math.round(R(2, 4)), Math.round(R(2, 5)), R(-.45, .45));
+  }
+  for (let i = 0; i < lw / 18; i++) chunk(R(0, lw), R(11, 19), Math.round(R(3, 6)), 1, 2, R(-.5, .5));
   pixelFossils(g, lw, lh, e1, e2, ph, fTop);
   const o = sx; o.setTransform(DPR, 0, 0, DPR, 0, 0); o.imageSmoothingEnabled = false; o.clearRect(0, 0, W, H); o.drawImage(c, 0, 0, lw * P, lh * P);
 }
@@ -905,6 +925,7 @@ function drawCars(now, dt) {
   stepPeds(now, dt); peds.forEach(p => drawGuy(g, p, walkY()));
   /* couples: join the two inside hands */
   for (const p of peds) if (p.partner && peds.includes(p.partner)) { const l = Math.min(p.x, p.partner.x); g.fillStyle = "#f2c29b"; g.fillRect(Math.round(l + 7 * PX), Math.round(walkY() - 14 * PX + 7 * PX), Math.round(Math.abs(p.x - p.partner.x) - 6 * PX), PX); }
+  drawFront(g, dt);
   cars.filter(c => c.lane === 1).forEach(c => drawCar(g, c));
   cars.filter(c => c.lane === 0).forEach(c => drawCar(g, c));
   if (ev && ev.A && !ev.A.hidden) { drawGuy(g, ev.B); drawGuy(g, ev.A); }
@@ -972,9 +993,9 @@ function drawUfo(now, dt) {
   const g = ux; g.clearRect(0, 0, UW, UH);
   if (!U && now > nextUfo && !RM) {
     const tx = ufoSpot(), sc = PX / 4 * 1.4;
-    /* phones: hover just above the ARCADE sign so it's in view (desktop keeps its spot near the top of the street) */
+    /* hover just above the ARCADE sign so it's in view */
     const arcTop = $("arcade").getBoundingClientRect().top - ufoC.getBoundingClientRect().top;
-    U = { t: 0, tx, sc, x0: UW + 80, y0: 20, hy: UW <= 700 ? Math.max(OFF + 30 * sc, arcTop - 14 * sc) : OFF + 40 * sc, vic: newPed(tx - 46 * PX, 1, { held: false }) };
+    U = { t: 0, tx, sc, x0: UW + 80, y0: 20, hy: Math.max(OFF + 30 * sc, arcTop - 14 * sc), vic: newPed(tx - 46 * PX, 1, { held: false }) };
     U.vic.sp = 46 * PX / 3.2; peds.push(U.vic);
   }
   if (!U) return;
@@ -988,7 +1009,7 @@ function drawUfo(now, dt) {
   const groundY = UH - cssPx("--road") + cssPx("--road") * .21;
   if (beam > 0) {
     const bw = 34 * U.sc, gr = g.createLinearGradient(0, sy, 0, groundY);
-    gr.addColorStop(0, `rgba(255,130,215,${.5 * beam})`); gr.addColorStop(1, `rgba(255,150,220,${.16 * beam})`);   /* pink tractor beam */
+    gr.addColorStop(0, `rgba(255,130,215,${.6 * beam})`); gr.addColorStop(1, `rgba(255,150,220,${.22 * beam})`);   /* pink tractor beam */
     g.fillStyle = gr; g.beginPath(); g.moveTo(sx - bw * .5, sy + 8 * U.sc); g.lineTo(sx + bw * .5, sy + 8 * U.sc); g.lineTo(sx + bw * 1.5, groundY + 6); g.lineTo(sx - bw * 1.5, groundY + 6); g.closePath(); g.fill();
     g.fillStyle = `rgba(255,220,245,${.75 * beam})`; for (let k = 0; k < 10; k++) { const yy = groundY - ((t * 60 + k * 37) % (groundY - sy)), xx = sx + Math.sin(k * 7 + t) * bw * .8; g.fillRect(xx, yy, 2, 2); }
   }
@@ -1245,13 +1266,20 @@ function drawScene(now, dt) {
     if (STAIN.fadeT) STAIN.a = Math.max(0, 1 - (now - STAIN.fadeT) / 25);
     if (STAIN.pee > 0) { g.fillStyle = `rgba(242,210,60,${.8 * STAIN.a})`; g.beginPath(); g.ellipse(pcx, fy, 12 * k * STAIN.pee + 1, 3 * k, 0, 0, 6.283); g.fill(); }
   }
-  drawHydrant(g, HYDX, fy);
   if (STAIN && STAIN.poo) { const u = PX * .45 * 1.2; spr(g, ["..k..", ".kbk.", "kbBbk", "kbbbk"], { k: "#3b2414", b: "#6b3f1f", B: "#8e5a30" }, pcx - 2.5 * u, fy - u * .5, u, false, STAIN.a); }
   if (STAIN && STAIN.a <= 0) STAIN = null;
   if (!DS && now > nextDogs) { nextDogs = Infinity; startDogs(now); }
   for (const a of ACT.slice()) stepActor(a, dt, now);
   ACT = ACT.filter(a => !(a.gone && !a.steps.length));
-  for (const a of ACT.filter(a => !a.gone).sort((p, q) => p.y - q.y)) { if (a.kind === "lilac") drawWalk(g, a, dt); else drawDog(g, a, a.x, a.y, a.view, a.alpha); }
+  /* anyone whose feet are above the hydrant's base is further back: drawn here, under the passers-by and the hydrant */
+  for (const a of ACT.filter(a => !a.gone && a.y < fy - .01).sort((p, q) => p.y - q.y)) drawActor(g, a, dt);
+}
+const drawActor = (g, a, dt) => { if (a.kind === "lilac") drawWalk(g, a, dt); else drawDog(g, a, a.x, a.y, a.view, a.alpha); };
+/* drawn on the people layer, after the passers-by: the hydrant, then anyone standing level with its base or closer */
+function drawFront(g, dt) {
+  const fy = walkY() + PX * .5;
+  drawHydrant(g, HYDX, fy);
+  for (const a of ACT.filter(a => !a.gone && a.y >= fy - .01).sort((p, q) => p.y - q.y)) drawActor(g, a, dt);
 }
 
 /* ---------- loop: only runs while a part is on screen ---------- */
