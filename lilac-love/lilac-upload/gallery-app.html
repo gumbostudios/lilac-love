@@ -78,6 +78,15 @@ input[type=color]{width:52px;height:28px;border:0;background:none;padding:0;curs
 #flat figcaption{font-size:12px;margin-top:10px}#flat figcaption b{display:block;font-size:14px}
 #flat .x{position:fixed;top:14px;right:14px;background:#c8203a;color:#fff;text-decoration:none;font:400 11px/1 "Press Start 2P",monospace;padding:10px 12px;border-radius:6px}
 #flat .why{max-width:1150px;margin:30px auto 0;font-size:10px;color:#8f86d4;text-align:center}
+#flat .fix{max-width:760px;margin:0 auto 34px;background:#1d1546;color:#f3f0ff;border-radius:14px;padding:18px 20px;box-shadow:0 0 0 3px #9b7bff,0 12px 30px rgba(29,21,70,.25);text-align:left}
+#flat .fix h2{margin:0 0 6px;font:800 16px/1.3 Archivo,Arial,sans-serif;letter-spacing:.04em}
+#flat .fix p{margin:0 0 10px;font-size:14px;color:#cfc7ff}
+#flat .fix ol{margin:0 0 14px;padding-left:20px;font-size:14px;line-height:1.6}
+#flat .fix code{background:#2f2566;padding:1px 6px;border-radius:4px;font-size:13px;color:#ffe27a}
+#flat .fix .btns{display:flex;gap:10px;flex-wrap:wrap}
+#flat .fix button{font:400 10px/1 "Press Start 2P",monospace;border:0;border-radius:8px;padding:12px 14px 10px;cursor:pointer;background:#ffe27a;color:#1d1546;box-shadow:0 3px 0 #b08a2a}
+#flat .fix button.alt{background:#2f2566;color:#fff;box-shadow:0 0 0 2px #8f86d4}
+#flat .fix .ok{margin-top:10px;font-size:13px;color:#8dff9a;min-height:18px}
 </style>
 <script>
 /* Safety net: if the 3D room can't start in this browser (no WebGL, an old browser, a blocked file),
@@ -89,12 +98,32 @@ input[type=color]{width:52px;height:28px;border:0;background:none;padding:0;curs
   function flat() {
     if (window.__gStarted || document.getElementById("flat")) return;
     var art = [["dog1","Sophie 1"],["dog6","Ska Satan Satellite 1"],["dog3","Patriot 1"],["dog2","Sophie 2"],["dog4","Ska Satan Satellite 2"],["dog5","Patriot 2"],["dog7","Ska Satan Satellite &amp; Patriot"]];
+    /* which browser is this, and where does it keep the graphics setting? (sites can't open settings pages themselves,
+       so the button copies the address to paste into the address bar) */
+    var ua = navigator.userAgent, b;
+    if (/Edg\//.test(ua)) b = { n: "Microsoft Edge", url: "edge://settings/system", steps: ["Paste it into the address bar and press Enter.", "Turn on <b>Use graphics acceleration when available</b>.", "Click <b>Restart</b>, then come back here."] };
+    else if (/OPR\//.test(ua)) b = { n: "Opera", url: "opera://settings/system", steps: ["Paste it into the address bar and press Enter.", "Turn on <b>Use graphics acceleration when available</b>.", "Restart Opera, then come back here."] };
+    else if (navigator.brave) b = { n: "Brave", url: "brave://settings/system", steps: ["Paste it into the address bar and press Enter.", "Turn on <b>Use graphics acceleration when available</b>.", "Click <b>Relaunch</b>, then come back here."] };
+    else if (/Firefox\//.test(ua)) b = { n: "Firefox", url: "about:preferences#general", steps: ["Paste it into the address bar and press Enter.", "Scroll to <b>Performance</b> and untick <b>Use recommended performance settings</b>.", "Tick <b>Use hardware acceleration when available</b>, restart Firefox and come back here."] };
+    else if (/Chrome\/|CriOS\//.test(ua)) b = { n: "Chrome", url: "chrome://settings/system", steps: ["Paste it into the address bar and press Enter.", "Turn on <b>Use graphics acceleration when available</b>.", "Click <b>Relaunch</b>, then come back here."] };
+    else if (/Safari\//.test(ua)) b = { n: "Safari", url: "", steps: ["Quit Safari completely (Cmd+Q) and open it again.", "If it's still flat, update Safari: Apple menu &gt; <b>System Settings</b> &gt; <b>General</b> &gt; <b>Software Update</b>.", "On iPhone or iPad, close the tab and reopen it, or restart the device."] };
+    else b = { n: "Your browser", url: "", steps: ["Open your browser's settings and search for <b>hardware acceleration</b> or <b>graphics acceleration</b>.", "Turn it on and restart the browser.", "Come back here."] };
+    var fix = '<div class="fix"><h2>WANT THE FULL 3D GALLERY?</h2><p>' + b.n + ' has 3D graphics switched off right now. Here\u2019s how to turn them on:</p><ol>' +
+      (b.url ? '<li>Click the button to copy <code>' + b.url + '</code>.</li>' : '') + b.steps.map(function (x) { return '<li>' + x + '</li>'; }).join("") +
+      '</ol><div class="btns">' + (b.url ? '<button type="button" id="copySet">COPY SETTINGS LINK</button>' : '') + '<button type="button" class="alt" id="retry3d">TRY 3D AGAIN</button></div><div class="ok" id="copyOk"></div></div>';
     var d = document.createElement("div"); d.id = "flat";
-    d.innerHTML = '<a class="x" href="https://www.lilacslair.com" target="_top">EXIT ✕</a><h1>TALL GIRL GALLERY</h1><div class="grid">' +
+    d.innerHTML = '<a class="x" href="https://www.lilacslair.com" target="_top">EXIT ✕</a><h1>TALL GIRL GALLERY</h1>' + fix + '<div class="grid">' +
       art.map(function (a) { return '<figure><img src="gallery/' + a[0] + '.jpg" alt="' + a[1] + '" loading="lazy"><figcaption><b>' + a[1] + '</b>2026 · Photographed by Lilac Love</figcaption></figure>'; }).join("") +
       '</div><div class="why">3D view unavailable in this browser' + (errs.length ? ": " + errs.slice(0, 3).join(" | ").replace(/</g, "&lt;") : (window.__gLoaded ? ": 3D started but did not draw" : ": 3D files did not load")) + '</div>';
     document.body.appendChild(d);
     var i = document.getElementById("intro"); if (i) i.style.display = "none";
+    var cb = document.getElementById("copySet");
+    if (cb) cb.onclick = function () {
+      var done = function () { document.getElementById("copyOk").textContent = "Copied! Open a new tab, paste it into the address bar and press Enter."; };
+      var manual = function () { var o = document.getElementById("copyOk"); o.innerHTML = 'Press <b>Cmd+C</b> (or Ctrl+C) to copy: <input id="setUrl" readonly style="font:13px monospace;padding:4px 6px;border-radius:4px;border:0;width:230px" value="' + b.url + '">'; var f = document.getElementById("setUrl"); f.focus(); f.select(); };
+      try { if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(b.url).then(done, manual); else manual(); } catch (e) { manual(); }
+    };
+    document.getElementById("retry3d").onclick = function () { location.reload(); };
   }
   /* 3D still loading on a slow connection? wait longer before giving up; if it starts after all, drop the flat view */
   setTimeout(function () { if (window.__gLoaded && !errs.length) setTimeout(flat, 12000); else flat(); }, 9000);
