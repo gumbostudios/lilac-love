@@ -929,14 +929,8 @@ import { SVGLoader } from "./vendor/SVGLoader.js";
 import { RoomEnvironment } from "./vendor/RoomEnvironment.js";
 const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
 const box = document.getElementById("stage");
-/* hero embed: the Wix frame can be taller than the screen, so fit the logo to the part that shows on first load */
-if (document.documentElement.dataset.part === "hero" && "IntersectionObserver" in window) {
-  const hero = document.querySelector(".hero");
-  new IntersectionObserver(es => { const e = es[es.length - 1]; if (!e.isIntersecting || e.intersectionRect.top > 1) return;
-    const v = Math.round(e.intersectionRect.bottom);
-    if (v > 240 && v < hero.clientHeight - 8) document.documentElement.style.setProperty("--visH", v + "px"); else document.documentElement.style.removeProperty("--visH");
-  }, { threshold: Array.from({ length: 21 }, (_, i) => i / 20) }).observe(hero);
-}
+/* (the old fit-to-visible-part resize is gone: the banner is no longer the top of the page, and re-fitting while
+   scrolling made the spinning logo jump) */
 try {
   const renderer = new THREE.WebGLRenderer({antialias:true, alpha:true});
   renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
