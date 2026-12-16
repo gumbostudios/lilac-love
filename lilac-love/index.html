@@ -1421,7 +1421,8 @@ const SLOTS = [{ l: "3.5vw", t: "22%", rx: "6deg", ry: "16deg", rz: "-5deg", d: 
 const renderPlates = () => {
   const box = document.getElementById("plates"); if (!box) return;
   box.textContent = "";
-  const top = boardRows().slice(0, 3).map((r, i) => ({ r, i })).filter(x => cleanMsg(x.r.msg) && !looksBad(x.r.msg) && !looksBad(x.r.name));
+  /* every top-3 player gets a plate; without a message (or with one the filter blanks) it shows just their name and score */
+  const top = boardRows().slice(0, 3).map((r, i) => ({ r, i })).filter(x => !looksBad(x.r.name));
   const items = top.length ? top : [{ invite: true, i: 0 }];
   items.forEach(({ r, i, invite }) => {
     const sl = SLOTS[i], el = document.createElement("div"), f = document.createElement("div"), q = document.createElement("q"), pl = document.createElement("p"), b = document.createElement("b"), n = document.createElement("span");
@@ -1429,7 +1430,7 @@ const renderPlates = () => {
     Object.assign(el.style, { left: sl.l || "auto", right: sl.r || "auto", top: sl.t });
     el.style.setProperty("--d", sl.d); f.style.setProperty("--rx", sl.rx); f.style.setProperty("--ry", sl.ry); f.style.setProperty("--rz", sl.rz);
     if (invite) { q.textContent = "The top 3 on Lilac Run get their message up here."; b.textContent = "#?"; n.textContent = "PLAY TO WIN " + GAME.reward.toUpperCase(); }
-    else { q.textContent = cleanMsg(r.msg); b.textContent = "#" + (i + 1); n.textContent = (cleanName(r.name) || "???") + " · " + Math.floor(+r.score || 0); }
+    else { const m = cleanMsg(r.msg) && !looksBad(r.msg) ? cleanMsg(r.msg) : ""; q.textContent = m; if (!m) { q.style.display = "none"; pl.style.cssText = "margin:0;padding-top:0;border-top:0"; } b.textContent = "#" + (i + 1); n.textContent = (cleanName(r.name) || "???") + " · " + Math.floor(+r.score || 0); }
     pl.append(b, n); f.append(q, pl); el.append(f); box.append(el);
   });
 };
