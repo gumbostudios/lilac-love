@@ -73,7 +73,7 @@ input[type=color]{width:52px;height:28px;border:0;background:none;padding:0;curs
 <div id="cross"></div>
 <div id="hint"></div>
 <div id="help">WASD / ARROWS: WALK<br>DRAG: LOOK AROUND<br>CLICK: PAINT, VIEW, EXIT</div>
-<a id="exitBtn" href="#" aria-label="Leave the gallery and go back to the store">EXIT ✕</a>
+<a id="exitBtn" href="https://lilacloveof.wixsite.com/lilac-love-merch-sto" target="_top" aria-label="Leave the gallery and go back to the store">EXIT ✕</a>
 <div id="stick" aria-hidden="true"><div id="knob"></div></div>
 
 <div id="intro">
@@ -121,6 +121,13 @@ input[type=color]{width:52px;height:28px;border:0;background:none;padding:0;curs
         <p class="note">Your painting goes up straight away and replaces the oldest of the six.<br>Keep it friendly: anyone can report a painting, and reported paintings come down until we check them.</p>
       </div>
     </div>
+  </div>
+</div>
+<div class="ov" id="leaveOv" role="dialog" aria-modal="true" aria-label="Leave the gallery">
+  <div class="card view" style="text-align:center">
+    <h2>Leaving so soon?</h2>
+    <p class="who">The store is right outside.</p>
+    <div class="row"><a class="btn" href="https://lilacloveof.wixsite.com/lilac-love-merch-sto" target="_top" style="text-decoration:none">BACK TO THE STORE</a><button class="btn ghost" id="stay">STAY A BIT</button></div>
   </div>
 </div>
 <div id="fade"></div>
@@ -375,8 +382,13 @@ function act(o) {
   else if (u.kind === "dog") openView(u.d.src, u.d.title, "Oil on dog, 2026 · from the Lilac Love collection", null);
   else if (u.kind === "slot") { const p = slots[u.i].data; if (!p) { openPaint(); return; } openView(p.img, "Visitor painting", p.name ? "by " + p.name : "by anonymous", p); }
 }
-function leave() { $("fade").style.opacity = 1; setTimeout(() => { location.href = STORE_URL; }, 450); }
-$("exitBtn").addEventListener("click", e => { e.preventDefault(); leave(); });
+/* leaving: this page sits inside the Wix site, so the whole window goes back to the store */
+function goStore() { try { window.top.location.href = STORE_URL; } catch (e) { location.href = STORE_URL; } }
+function leave(walked) {
+  if (!walked) { $("fade").style.opacity = 1; setTimeout(goStore, 350); return; }
+  if (uiOpen) return; uiOpen = true; for (const k in keys) keys[k] = false; stickV = { x: 0, y: 0 }; $("leaveOv").classList.add("on");
+}
+$("stay").onclick = () => { closeOv(); pos.z = RD / 2 - 1.2; };
 
 /* ===== view overlay ===== */
 let viewing = null;
@@ -464,7 +476,7 @@ function loop(now) {
       let nx = Math.max(-RW / 2 + .45, Math.min(RW / 2 - .45, pos.x + dx)), nz = Math.max(-RD / 2 + .45, Math.min(RD / 2 - .25, pos.z + dz));
       for (const b of SOLID) { if (Math.abs(nx - b.x) < b.hx + .3 && Math.abs(nz - b.z) < b.hz + .3) { if (Math.abs(pos.x - b.x) >= b.hx + .3) nx = pos.x; else nz = pos.z; } }
       pos.x = nx; pos.z = nz; bob += dt * 9;
-      if (pos.z > RD / 2 - .4 && Math.abs(pos.x) < .7) leave();
+      if (pos.z > RD / 2 - .4 && Math.abs(pos.x) < .7) leave(true);
     }
     if (touch) { const o = pick(innerWidth / 2, innerHeight / 2); showHint(o); }
   }
