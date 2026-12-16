@@ -1362,9 +1362,10 @@ CHARS.forEach(c => {
 });
 if (!chars.querySelector("input:checked")) chars.querySelector("input").checked = true;
 
-/* ---------- SHARED SCORES: paste your Google Apps Script web app URL here (see SETUP.txt).
-   Left empty, high scores and plate messages are kept on each visitor's own device. ---------- */
-const SHEET_URL = "";
+/* ---------- SHARED SCORES: Supabase (same project as the gallery wall; see scores-supabase.sql).
+   The key is the public "publishable" key, safe in a web page. Left empty, scores stay on each device. ---------- */
+const SB_URL = "https://hykwgbuuucxrphnaugwm.supabase.co", SB_KEY = "sb_publishable_IvTHQO8C2TDhIMUdkCP7lA_8matnCRT";
+const sbRpc = async (fn, args) => { const r = await fetch(SB_URL + "/rest/v1/rpc/" + fn, { method: "POST", headers: { "Content-Type": "application/json", apikey: SB_KEY }, body: JSON.stringify(args || {}), cache: "no-store" }); if (!r.ok) throw new Error("scores " + r.status); return r.json(); };
 /* ---------- high scores: shared between visitors where the site can store them, else this device's own ---------- */
 let db = null, uid = null, shared = [], myBest = store.get("lr-best", 0), myMsg = store.get("lr-msg", "");
 const cleanMsg = t => String(t || "").replace(/https?:\/\/\S+|www\.\S+/gi, "").replace(/[\u0000-\u001f]/g, "").replace(/\s+/g, " ").trim().slice(0, 60);
@@ -1458,17 +1459,20 @@ const submitScore = async score => {
 };
 renderBoard();
 (() => {
-  if (!SHEET_URL) return;
+  if (!SB_URL || !SB_KEY) return;
   uid = store.get("lr-uid", "");
   if (!uid) { uid = "u" + Math.random().toString(36).slice(2) + Date.now().toString(36); store.set("lr-uid", uid); }
   const pull = async () => {
-    try { const r = await fetch(SHEET_URL + "?t=" + Date.now()); const j = await r.json(); if (Array.isArray(j.scores)) { shared = j.scores; renderBoard(); } } catch (e) {}
+    try { const rows = await sbRpc("scores_top"); if (Array.isArray(rows)) { shared = rows.map(r => ({ name: r.name, score: r.score, char: r.ch, msg: r.msg, at: r.at })); renderBoard(); } } catch (e) {}
   };
   db = { doc: path => ({ set: async rec => {
-    try { await fetch(SHEET_URL, { method: "POST", body: JSON.stringify(rec) }); } catch (e) {}
+    try { await sbRpc("score_save", { p_uid: rec.uid, p_name: rec.name, p_score: rec.score, p_ch: rec.char || "", p_msg: rec.msg || "" }); } catch (e) {}
     pull();
   } }) };
-  pull(); setInterval(() => { if (!document.hidden) pull(); }, 20000);
+  /* scores saved before sharing existed (only on this device): send them up once */
+  if (myBest > 0 && me.name && !store.get("lr-synced", false)) db.doc("scores/" + uid).set({ uid, name: me.name, score: myBest, char: me.char, msg: myMsg, at: Date.now() }).then(() => store.set("lr-synced", true));
+  else pull();
+  setInterval(() => { if (!document.hidden) pull(); }, 20000);
 })();
 
 /* ---------- reviews: the owner's fixed list ---------- */
