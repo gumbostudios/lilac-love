@@ -169,8 +169,8 @@ canvas{display:block}
     </a>
   </div>
   <div class="road" aria-hidden="true"><div class="walk"></div><div class="curb"></div><div class="tar"></div></div>
-  <canvas id="cars" aria-hidden="true"></canvas>
   <canvas id="scene" aria-hidden="true"></canvas>
+  <canvas id="cars" aria-hidden="true"></canvas>
   <canvas id="ufo" aria-hidden="true"></canvas>
 </div>
 
@@ -290,7 +290,7 @@ function carLot(maxW) {
   el("text", { x: 39, y: 54, "text-anchor": "middle", "font-family": "'Press Start 2P', monospace", "font-size": 7, fill: "#ffffff" }, s).textContent = "USED";
   el("text", { x: 39, y: 67, "text-anchor": "middle", "font-family": "'Press Start 2P', monospace", "font-size": 7, fill: "#ffe27a" }, s).textContent = "CARS";
   el("path", { d: "M74 22 l6 9 l10-3 l-3 10 l9 6 l-9 6 l3 10 l-10 -3 l-6 9 l-6-9 l-10 3 l3-10 l-9-6 l9-6 l-3-10 l10 3 z", fill: "#ffe27a", stroke: "#1d1546", "stroke-width": 1.5, transform: "translate(6 -8)" }, s);
-  el("text", { x: 80, y: 35, "text-anchor": "middle", "font-family": "Archivo, Arial, sans-serif", "font-weight": 900, "font-size": 6.5, fill: "#1d1546" }, s).textContent = "BEST";
+  el("text", { x: 80, y: 35, "text-anchor": "middle", "font-family": "Archivo, Arial, sans-serif", "font-weight": 900, "font-size": 5.6, fill: "#1d1546" }, s).textContent = "WORST";
   el("text", { x: 80, y: 43, "text-anchor": "middle", "font-family": "Archivo, Arial, sans-serif", "font-weight": 900, "font-size": 6.5, fill: "#1d1546" }, s).textContent = "DEALS";
   const bc = ["#ff3a44", "#ffe27a", "#3a86ff", "#8dff9a", "#ff8fe0"];
   el("path", { d: "M28 76 Q90 112 152 92", fill: "none", stroke: "#4f519c", "stroke-width": 1.5 }, s);
@@ -304,12 +304,17 @@ function carLot(maxW) {
   el("rect", { class: "arm", x: 98, y: 160, width: 24, height: 6, rx: 3, fill: "#ff8a5c", style: "animation-direction:alternate-reverse;transform-origin:100% 50%" }, tg);
   /* the stock out front: well loved (dents, rust, a mismatched door, cracked glass, a hanging bumper, a flat) */
   const cc = ["#ff3a44", "#f6f3ff", "#7ef7ff"], doors = ["#7ef7ff", "#ff8a5c", "#ffe27a"];
-  [32, 152, 300].forEach((x, i) => {
+  [32, 152, 352].forEach((x, i) => {
     const tilt = i === 2 ? "rotate(-2.5 " + (x + 14) + " 230)" : "";
     const car = el("g", { transform: tilt }, s);
     el("path", { d: `M${x} 230 v-14 q0-6 6-6 h10 l10-12 h28 l10 12 h4 q6 0 6 6 v14 z`, fill: cc[i], stroke: "#1d1546", "stroke-width": 2 }, car);
     el("path", { d: `M${x + 18} 209 l8-10 h11 v10 z`, fill: "#bfe9ff" }, car); el("path", { d: `M${x + 41} 199 h11 l8 10 h-19 z`, fill: "#bfe9ff" }, car);
     el("path", { d: `M${x + 22} 201 l4 3 l-2 3 l5 1 M${x + 27} 204 l3 -3`, fill: "none", stroke: "#ffffff", "stroke-width": 1 }, car);
+    if (i === 2) {   /* the back window is smashed in: a dark hole with jagged glass left in the frame */
+      el("path", { d: `M${x + 41} 199 h11 l8 10 h-19 z`, fill: "#1d1546" }, car);
+      el("path", { d: `M${x + 41} 199 h11 l-3 3 l-4 -1 l-2 4 l-2 -2 z M${x + 41} 209 v-4 l3 2 l2 -3 l2 5 z M${x + 60} 209 l-3 -4 l-2 2 l-1 -2 l-2 4 z`, fill: "#bfe9ff" }, car);
+      for (const [gx, gy] of [[x + 44, 233], [x + 52, 235], [x + 59, 232], [x + 48, 237]]) el("rect", { x: gx, y: gy, width: 2, height: 1.5, fill: "#bfe9ff", transform: `rotate(30 ${gx} ${gy})` }, s);
+    }
     for (const [rx, ry, rr] of [[x + 8, 220, 3.5], [x + 60, 224, 4], [x + 50, 216, 2.5]]) el("circle", { cx: rx, cy: ry, r: rr, fill: "#8a4a2a", opacity: .85 }, car);
     el("path", { d: `M${x + 12} 214 q4 4 9 0`, fill: "none", stroke: "#1d1546", "stroke-width": 1.2, opacity: .6 }, car);
     if (i === 1) el("rect", { x: x + 62, y: 224, width: 12, height: 3, fill: "#9a95c6", transform: `rotate(24 ${x + 62} 224)` }, car);
@@ -637,7 +642,9 @@ function drawSoil() {
     { base: ["#4c4585", "#554e90", "#463f7b", "#504989"].map(hex), crack: hex("#27224a"), hi: hex("#6e67a8"), sh: hex("#3a3469"), S: 15 },
     { base: ["#6a4a40", "#77564a", "#5f4138", "#704f44"].map(hex), crack: hex("#33221d"), hi: hex("#94725f"), sh: hex("#4f362e"), S: 17 }];
   const edge = (frac, amp) => { const a = []; let v = 0; for (let x = 0; x < lw; x++) { if (x % 5 === 0) v = Math.round(R(-amp, amp)); a.push(Math.round(lh * frac) + v); } return a; };
-  const e1 = edge(.36, 3), e2 = edge(.68, 4);
+  /* the flames climb about 150px into the dirt, so every layer and fossil sits above that line */
+  const fTop = Math.floor((H - 150) / P), f2 = (fTop - 24) / lh;
+  const e1 = edge(f2 * .55, 3), e2 = edge(f2, 3);
   const pts = LAY.map(L => { const S = L.S, gx = Math.ceil(lw / S) + 2, gy = Math.ceil(lh / S) + 2, a = [];
     for (let j = 0; j < gy; j++) for (let i = 0; i < gx; i++) a.push([(i - 1 + R(.15, .85)) * S, (j - 1 + R(.15, .85)) * S, Math.floor(R(0, 4))]); return { a, gx, gy, S }; });
   const cellAt = (li, x, y) => { const p = pts[li], ci = Math.floor(x / p.S) + 1, cj = Math.floor(y / p.S) + 1; let d1 = 1e9, d2 = 1e9, id = 0;
@@ -661,11 +668,11 @@ function drawSoil() {
   g.fillStyle = "#3d376c"; for (let x = 0; x < lw;) { const w = Math.round(R(3, 8)); g.fillRect(x, 0, w, Math.round(R(1, 3))); x += w; }
   for (let x = 0; x < lw; x += Math.round(R(4, 10))) blk(x, Math.round(R(0, 3)), Math.round(R(3, 7)), Math.round(R(2, 4)));
   for (let i = 0; i < lw / 22; i++) blk(Math.round(R(0, lw)), Math.round(R(6, 14)), Math.round(R(2, 4)), 2);
-  pixelFossils(g, lw, lh, e1, e2, ph);
+  pixelFossils(g, lw, lh, e1, e2, ph, fTop);
   const o = sx; o.setTransform(DPR, 0, 0, DPR, 0, 0); o.imageSmoothingEnabled = false; o.clearRect(0, 0, W, H); o.drawImage(c, 0, 0, lw * P, lh * P);
 }
 /* 8-bit fossils: dog bones, a triceratops skull and an ammonite in the stone, a T. rex in the bedrock */
-function pixelFossils(g, lw, lh, e1, e2, ph) {
+function pixelFossils(g, lw, lh, e1, e2, ph, fTop) {
   const CR = "#f1e6c3", SH = "#a89a74";
   const dot = (x, y, col) => { g.fillStyle = col; g.fillRect(Math.round(x), Math.round(y), 1, 1); };
   const twice = (fn) => { fn(1, SH, "#00000000"); fn(0, CR); };   /* drop shadow, then the bone */
@@ -694,7 +701,7 @@ function pixelFossils(g, lw, lh, e1, e2, ph) {
   const ax = Math.round(lw * (ph ? .86 : .84)), ay = Math.round(m1(lw * .84));
   twice((o, col) => { for (let a = 0; a < 6.3; a += .2) dot(ax + Math.cos(a) * 4.6 + o, ay + Math.sin(a) * 4.6 + o, col); for (let a = 0; a < 11; a += .12) { const r = 4.4 * (1 - a / 12.5); dot(ax + Math.cos(a) * r + o, ay + Math.sin(a) * r + o, col); } });
   /* bedrock: a T. rex lying on its side */
-  const rx = Math.round(lw * (ph ? .2 : .25)), ry = Math.round((e2[Math.round(lw * .3)] + lh) / 2 - 8);
+  const rx = Math.round(lw * (ph ? .2 : .25)), ry = Math.max(e2[Math.round(lw * .3)] + 2, fTop - 20);
   twice((o, col) => {
     for (let y = 0; y < 6; y++) for (let x = 0; x < 12; x++) if (!(y === 0 && (x < 2 || x > 9))) dot(rx + x + o, ry + y + o, col);
     for (let x = 1; x < 11; x++) dot(rx + x + o, ry + 8 + o, col); for (let x = 2; x < 11; x += 2) { dot(rx + x + o, ry + 6 + o, col); dot(rx + x + o, ry + 7 + o, col); }
@@ -1126,7 +1133,7 @@ function sceneLayout() {
   scC.width = CW; scC.height = Math.round(CH + SOFF);
   const cr = $("cars").getBoundingClientRect(), gs = $("gallery").querySelector("svg").getBoundingClientRect(), lot = document.querySelector(".lot");
   GDX = gs.left - cr.left + gs.width * 251 / 400; GDY = gs.bottom - cr.top;
-  HYDX = CW <= 700 ? GDX + 44 : Math.min(CW - 40, gs.right - cr.left + 30);
+  HYDX = gs.left - cr.left - (CW <= 700 ? 12 : 30);
   LDX = null;
   if (lot) { const lr = lot.getBoundingClientRect(); if (lr.width > 0 && lr.right > 0 && lr.left < CW) { const k = lr.height / 236; LDX = lr.left - cr.left + 300 * (lr.width / 440); LDY = lr.top - cr.top + 222 * k; } }
   for (const d of Object.values(DOORS)) d.fresh = 1;
@@ -1139,13 +1146,13 @@ function drawHydrant(g, x, fy) {
   g.save(); g.lineJoin = "round"; g.strokeStyle = "#1d1546"; g.lineWidth = L;
   g.fillStyle = "rgba(29,21,70,.35)"; g.beginPath(); g.ellipse(x, fy, 15 * k, 3.5 * k, 0, 0, 6.283); g.fill();
   const box = (x0, y0, w, h, f) => { g.fillStyle = f; g.beginPath(); g.roundRect(x0, y0, w, h, 1.5 * k); g.fill(); g.stroke(); };
-  box(x - 14 * k, fy - 23 * k, 28 * k, 7 * k, "#ffe27a");                           /* side outlets */
+  box(x - 14 * k, fy - 23 * k, 28 * k, 7 * k, "#e8303a");                           /* side outlets */
   box(x - 9 * k, fy - 32 * k, 18 * k, 29 * k, "#ff3a44");                            /* barrel */
   g.fillStyle = "#ff3a44"; g.beginPath(); g.arc(x, fy - 32 * k, 9 * k, Math.PI, 0); g.closePath(); g.fill(); g.stroke();   /* dome */
   box(x - 11 * k, fy - 34 * k, 22 * k, 4 * k, "#d62832");                           /* rim */
-  box(x - 3 * k, fy - 45 * k, 6 * k, 5 * k, "#ffe27a");                             /* operating nut */
+  box(x - 3 * k, fy - 45 * k, 6 * k, 5 * k, "#d62832");                             /* operating nut */
   box(x - 12 * k, fy - 5 * k, 24 * k, 5 * k, "#d62832");                            /* base flange */
-  g.fillStyle = "#ffe27a"; g.beginPath(); g.arc(x, fy - 17 * k, 4.5 * k, 0, 6.283); g.fill(); g.stroke();   /* front cap */
+  g.fillStyle = "#d62832"; g.beginPath(); g.arc(x, fy - 17 * k, 4.5 * k, 0, 6.283); g.fill(); g.stroke();   /* front cap */
   g.fillStyle = "rgba(255,255,255,.4)"; g.fillRect(x - 6.5 * k, fy - 30 * k, 2.5 * k, 24 * k);
   g.restore();
 }
