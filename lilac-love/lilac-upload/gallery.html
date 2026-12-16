@@ -5,18 +5,13 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Lilac Love</title>
 <style>html,body{margin:0;height:100%;background:#0f0c22}</style>
+<script>
+/* Opens the newest gallery on every visit: a fresh address means no browser can hand back an old copy.
+   Keeps any ?settings in the address. */
+location.replace("gallery-app.html" + (location.search ? location.search + "&" : "?") + "fresh=" + Date.now());
+</script>
 </head>
 <body>
-<script>
-/* Loads gallery-app.html fresh on every visit (browsers would otherwise keep an old copy for up to 10 minutes),
-   so changes to the site show up straight away. Keeps any ?settings in the address. */
-(function () {
-  var app = "gallery-app.html", q = location.search ? location.search + "&" : "?";
-  fetch(app + q + "fresh=" + Date.now(), { cache: "no-store" })
-    .then(function (r) { if (!r.ok) throw 0; return r.text(); })
-    .then(function (html) { document.open(); document.write(html); document.close(); })
-    .catch(function () { location.replace(app + location.search); });
-})();
-</script>
+<noscript><a href="gallery-app.html" style="color:#fff;font:16px sans-serif">Enter the Tall Girl Gallery</a></noscript>
 </body>
 </html>
