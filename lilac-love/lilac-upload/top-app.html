@@ -356,7 +356,7 @@ const bg = $("bg"), bx = bg.getContext("2d"), logo = $("logo");
 let skyFar, W = 0, HS = 0, HT = 0, DPR = 1, skyG, starList = [], sparkles = [], layers = [], skyline, wins = [], moonC, moonR = 0;
 function cloudSprite(w, h, base, hi, sh) {
   /* puffy cumulus: a soft rounded base with big round puffs on top, lit from above */
-  const pad = 40, c = document.createElement("canvas"); c.width = w + pad * 2; c.height = h + pad * 2;
+  const pad = Math.max(40, Math.ceil(h * .45) + 14), c = document.createElement("canvas"); c.width = w + pad * 2; c.height = h + pad * 2; c.off = pad - 40;   /* room for the tallest puffs so their tops never get sliced off */
   const g = c.getContext("2d"), n = Math.max(4, Math.round(w / h * 1.8)), puffs = [];
   for (let i = 0; i < n; i++) { const u = (i + .5) / n, bell = Math.sin(u * Math.PI), r = h * (.26 + .26 * bell) * R(.85, 1.12); puffs.push([pad + w * (.08 + u * .84), pad + h * .64 - r * .55 * bell, r]); }
   for (let k = 0; k < 2; k++) { const r = h * R(.36, .48); puffs.push([pad + w * R(.32, .68), pad + h * .44 - r * .3, r]); }
@@ -526,7 +526,7 @@ function drawBg(t) {
   g.fillStyle = "#fff8d8";
   for (const s of sparkles) { const k = .55 + .45 * Math.sin(t * s.s + s.p); g.globalAlpha = .5 + .5 * k; sparkle(g, s.x, s.y, s.r * (.75 + .25 * k)); }
   g.globalAlpha = 1;
-  const cl = (L, dt) => { for (const c of L) { const w = c.c.width; c.x += c.v * dt; if (c.x > W + 40) c.x = -w - R(0, 200); g.globalAlpha = c.a; g.drawImage(c.c, c.x, c.y); } g.globalAlpha = 1; };
+  const cl = (L, dt) => { for (const c of L) { const w = c.c.width; c.x += c.v * dt; if (c.x > W + 40) c.x = -w - R(0, 200); g.globalAlpha = c.a; g.drawImage(c.c, c.x - c.c.off, c.y - c.c.off); } g.globalAlpha = 1; };
   const dt = Math.min(.05, t - (drawBg.t || t)); drawBg.t = t;
   cl(layers[0], dt);
   const cx = W / 2, cy = HS * .44 + Math.sin(t * .45) * 5;
