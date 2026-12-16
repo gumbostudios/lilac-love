@@ -80,6 +80,7 @@ canvas{display:block}
 @keyframes open{0%,100%{opacity:1}50%{opacity:.72}}
 
 #cars{position:absolute;left:0;bottom:0;width:100%;height:calc(var(--road) + 70px);pointer-events:none;image-rendering:pixelated;z-index:3}
+#scene{position:absolute;left:0;bottom:0;width:100%;height:calc(var(--road) + 200px);pointer-events:none;z-index:3}
 #ufo{position:absolute;left:0;top:-140px;width:100%;height:calc(100% + 140px);pointer-events:none;z-index:4}
 #soil{position:absolute;left:0;width:100%;top:calc(var(--sky) + var(--street));height:var(--soil);image-rendering:pixelated}
 /* the arcade's dark purple rising up behind the front buildings, so they stand out from the skyline */
@@ -151,7 +152,8 @@ canvas{display:block}
         <rect x="104" y="104" width="294" height="4" fill="#cfcde6"/>
         <text x="251" y="93" text-anchor="middle" font-family="Archivo, 'Arial Black', Arial, sans-serif" font-weight="900" font-size="24" letter-spacing="-.3" fill="#16151f">TALL GIRL GALLERY</text>
         <rect x="206" y="350" width="90" height="80" fill="url(#warm)"/>
-        <rect x="249" y="350" width="3" height="80" fill="#c9a36a"/>
+        <clipPath id="gdc"><rect x="207.5" y="351.5" width="87" height="78"/></clipPath>
+        <g clip-path="url(#gdc)"><g id="gdL"><rect x="206" y="350" width="45" height="80" fill="#e9f2ff" opacity=".4"/><rect x="248" y="350" width="3" height="80" fill="#c9a36a"/></g><g id="gdR"><rect x="251" y="350" width="45" height="80" fill="#e9f2ff" opacity=".4"/><rect x="251" y="350" width="3" height="80" fill="#c9a36a"/></g></g>
         <rect x="206" y="350" width="90" height="80" fill="none" stroke="#c9ccdf" stroke-width="3"/>
         <rect x="150" y="338" width="202" height="9" fill="#f6f5fb"/>
         <circle cx="190" cy="349" r="3" fill="#fff6dc"/><circle cx="251" cy="349" r="3" fill="#fff6dc"/><circle cx="312" cy="349" r="3" fill="#fff6dc"/>
@@ -168,6 +170,7 @@ canvas{display:block}
   </div>
   <div class="road" aria-hidden="true"><div class="walk"></div><div class="curb"></div><div class="tar"></div></div>
   <canvas id="cars" aria-hidden="true"></canvas>
+  <canvas id="scene" aria-hidden="true"></canvas>
   <canvas id="ufo" aria-hidden="true"></canvas>
 </div>
 
@@ -275,6 +278,10 @@ function carLot(maxW) {
   for (let x = 160; x <= 424; x += 44) el("rect", { x: x - 1, y: 126, width: 3, height: 96, fill: "#c9ccdf" }, s);
   el("rect", { x: 160, y: 125, width: 264, height: 4, fill: "#c9ccdf" }, s);
   el("rect", { x: 282, y: 176, width: 36, height: 46, fill: "#fff3d6", stroke: "#c9ccdf", "stroke-width": 3 }, s);
+  /* the showroom's sliding doors (opened by the walk-out scene) */
+  const dcp = el("clipPath", { id: "lotdc" }, s); el("rect", { x: 283.5, y: 177.5, width: 33, height: 43 }, dcp);
+  const dg = el("g", { "clip-path": "url(#lotdc)" }, s);
+  for (const [cls, x0] of [["lotdL", 283.5], ["lotdR", 300]]) { const p = el("g", { class: cls }, dg); el("rect", { x: x0, y: 177.5, width: 16.5, height: 43, fill: "#e9f2ff", opacity: .45 }, p); el("rect", { x: cls === "lotdL" ? x0 + 14.5 : x0, y: 177.5, width: 2, height: 43, fill: "#a9a6c4" }, p); }
   el("rect", { x: 270, y: 158, width: 60, height: 15, rx: 3, fill: "#ff3a44" }, s);
   el("text", { x: 300, y: 168.5, "text-anchor": "middle", "font-family": "'Press Start 2P', monospace", "font-size": 6, fill: "#ffffff" }, s).textContent = "SALES";
   /* pole sign + bunting */
@@ -888,7 +895,6 @@ function stepCars(now, dt) {
 function drawCars(now, dt) {
   stepCars(now, dt);
   const g = cx2; g.clearRect(0, 0, CW, CH); g.imageSmoothingEnabled = false;
-  drawScene(g, now, dt);
   stepPeds(now, dt); peds.forEach(p => drawGuy(g, p, walkY()));
   /* couples: join the two inside hands */
   for (const p of peds) if (p.partner && peds.includes(p.partner)) { const l = Math.min(p.x, p.partner.x); g.fillStyle = "#f2c29b"; g.fillRect(Math.round(l + 7 * PX), Math.round(walkY() - 14 * PX + 7 * PX), Math.round(Math.abs(p.x - p.partner.x) - 6 * PX), PX); }
@@ -1041,87 +1047,202 @@ const DOGS = {
   ska: { body: [".................k......", "................kpk.....", "..........kkk..kptk.....", ".........ktppk.kpptk....", ".........ktpkkkkttttk...", "..........kkttttttttk...", "...........kttTtttatk...", "...........kttttTtetkkk.", "...........ktTtttttcnnk.", "............ktttttcccck.", ".............kktttckkk..", "...k.........ktttk......", "...kk..kkkkkkgggtk......", "....ktkttgggGyyggtk.....", ".....kttgggggggggtk.....", ".....kTttttttttttttk...."],
     a: [".....ktk.......ktk......", "....ktk.........ktk.....", "....kck.........kck.....", "....kkk.........kkk....."], b: ["......ktk....ktk........", "......ktk....ktk........", "......kck....kck........", "......kkk....kkk........"] }
 };
-const HYD = ["...kk...", "..kRRk..", ".kRrRRk.", ".kkkkkk.", "..kRRk..", "kkRrRRkk", "kRRrRRRk", "kkRrRRkk", "..kRRk..", "..kRrk..", "..kRRk..", ".kkkkkk.", "kRRRRRRk", "kkkkkkkk"];
-const HYDPAL = { k: "#2a1220", R: "#e0353d", r: "#ff8a8f" };
+/* front and back views of the dogs, for turning toward and away from you */
+const DFRONT = [".k.........k.", "kEk.......kEk", "kEBk.....kBEk", "kEBBkkkkkBBEk", ".kBBBBBBBBBk.", ".kBeBBBBBeBk.", ".kBBBCCCBBBk.", "..kBCCnCCBk..", "..kBCCCCCBk..", "...kkCCCkk...", "...kBCCCBk...", "..kBBCCCBBk..", "..kBBCCCBBk..", "..kBBBCBBBk..", "..kSBBBBBSk.."];
+const DBACK = [".k.........k.", "kBk.......kBk", "kBBk.....kBBk", "kBBBkkkkkBBBk", ".kBBBBBBBBBk.", ".kBBBBBBBBBk.", ".kSBBBBBBBSk.", "..kSBBBBBSk..", "..kkBBBBBkk..", "...kBBBBBk...", "..kBBBBBBBk..", "..kBBBBBBBk..", "..kBBBBBBBk..", "..kBBBSBBBk..", "..kSBBSBBSk.."];
+const DLEGS = [["..kSBk.kBSk..", "...kBk.kBk...", "...kBk.kBk...", "...kCk.kCk...", "...kkk.kkk..."],
+               ["..kSBk.kBSk..", "...kBk.kBk...", "...kCk.kBk...", "...kkk.kCk...", ".......kkk..."],
+               ["..kSBk.kBSk..", "...kBk.kBk...", "...kBk.kCk...", "...kCk.kkk...", "...kkk......."]];
+const DVIEW = { sophia: { B: "#d9963f", S: "#a8692a", C: "#fbe6c4", E: "#f4a3a8", e: "#1a0d06", n: "#1a1a1a" },
+  patriot: { B: "#241a12", S: "#120c08", C: "#c9893f", E: "#f4a3a8", e: "#e8902a", n: "#000000" },
+  ska: { B: "#d9963f", S: "#a8692a", C: "#fbe6c4", E: "#f4a3a8", e: "#1a0d06", n: "#1a1a1a", H: "#6b7a3a", h: "#c0c0c0", harness: true } };
+function dogFB(d, back, f) {
+  const rows = (back ? DBACK : DFRONT).slice();
+  if (DVIEW[d].harness) { rows[11] = back ? "..kHHHHHHHk.." : "..kHHhhhHHk.."; rows[12] = back ? "..kHHhhhHHk.." : "..kBHCCCHBk.."; }
+  return rows.concat(DLEGS[f].map(r => back ? r.replace(/C/g, "S") : r));
+}
 function spr(g, rows, pal, x, fy, u, flip, alpha, skip) {
   const h = rows.length, w = rows[0].length; g.save(); g.globalAlpha = alpha == null ? 1 : alpha;
-  for (let r = 0; r < h; r++) { if (skip && skip(r)) continue; for (let c = 0; c < w; c++) { const ch = rows[r][c]; if (ch === ".") continue; g.fillStyle = pal[ch]; const cx = flip ? w - 1 - c : c; g.fillRect(Math.round(x + cx * u), Math.round(fy - (h - r) * u), Math.ceil(u), Math.ceil(u)); } }
+  for (let r = 0; r < h; r++) { if (skip && skip(r)) continue; for (let c = 0; c < w; c++) { const ch = rows[r][c]; if (ch === "." || !pal[ch]) continue; g.fillStyle = pal[ch]; const cx = flip ? w - 1 - c : c; g.fillRect(Math.round(x + cx * u), Math.round(fy - (h - r) * u), Math.ceil(u), Math.ceil(u)); } }
   g.restore();
 }
 const dogRows = (d, f) => DOGS[d].body.concat(f ? DOGS[d].b : DOGS[d].a);
-let DOORX = 0, HYDX = 0, LOTX = -40, DS = null, STAIN = null, nextDogs = new URLSearchParams(location.search).get("dogs") ? 2 : Infinity;
 
 /* 8-bit Lilac, same as her picture on the jumping game's character card (head and shoulders), on long legs and little boots */
 const LFACE = ["..........kkkkkk..........", "........kk222222kk........", ".......k2222222222k.......", "......k222222222222k......", ".....k21111111111112k.....", "....k2211111441111122k....", "....k2222244444422222k....", "...k122224444444422221k...", "...k122244444444442221k...", "...k122244444444442221k...", "...k122411444444114221k...", "...k12k444444444444k21k...", "..k1122kkkk4444kkkk2211k..", "..k11224G7G4444G7G42211k..", "..k11224GGG4444GGG42211k..", "..k11226644454444662211k..", ".k3AA3264444444444623AA3k.", ".kAA32224484444844222A3Ak.", ".kA3A22244486684442223AAk.", ".k3AA3222444444442223AA3k.", ".kAAA22kkk555555kkk22AAAk.", "kA33A33k.k444444k.kA33A33k", "kA33A33kkk444444kkkA33A33k", "kA33A33k4444444444kA33A33k", "kA33A33444R4444R444A33A33k", "kA33A3344R444444R44A33A33k", "k3333334RRRRRRRRRR4333333k", "4333333RRRRRYYRRRRR3333334", "4333333RRRRRRRRRRRR3333334", "444RRRRRRRRRRRRRRRRRRRR444"], LINK = { k: "#000", 1: "#2e1e16", 2: "#4e3426", A: "#8c6846", 3: "#d6b882", 4: "#f6d0be", 5: "#dea896", 6: "#e8808c", 7: "#ffffff", 8: "#5a2828", G: "#60804e", R: "#d62028", Y: "#deba5c" };
+/* the back of her head: all hair, hanging down over the red top */
+const LBACK = LFACE.map((row, r) => { const a = row.search(/[^.]/), b = row.length - 1 - row.split("").reverse().join("").search(/[^.]/);
+  return row.split("").map((ch, c) => {
+    if (c <= a || c >= b) return ch;
+    if (r <= 19) return "12A3".includes(ch) ? ch : (r === 0 ? ch : "2");
+    if (r <= 25) return "4568k.".includes(ch) ? (c % 3 === 0 ? "A" : "3") : ch;
+    if (r <= 27 && c >= 8 && c <= 17) return c % 3 === 0 ? "A" : "3";
+    return ch; }).join(""); });
 const LL = { l1: 17, l2: 16 }, lilC = document.createElement("canvas"); lilC.width = 40; lilC.height = 68; const lil = lilC.getContext("2d");
-function lilacFrame(ph) {
+function lilacFrame(ph, view, moving) {
   const g = lil; g.clearRect(0, 0, 40, 68);
   const seg = (x0, y0, x1, y1, r, col) => { const n = Math.ceil(Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0)) * 1.5) + 1; g.fillStyle = col;
     for (let i = 0; i <= n; i++) { const t = i / n; g.fillRect(Math.round(x0 + (x1 - x0) * t - r), Math.round(y0 + (y1 - y0) * t - r), r * 2 + 1, r * 2 + 1); } };
-  const pose = k => ({ a: .32 * Math.sin(ph + k), b: .6 * Math.max(0, Math.sin(ph + k - .9)) });
-  const hx = 20, hy = 31, leg = (q, skin) => {
-    const kx = hx + LL.l1 * Math.sin(q.a), ky = hy + LL.l1 * Math.cos(q.a), fx = kx + LL.l2 * Math.sin(q.a - q.b), fy = ky + LL.l2 * Math.cos(q.a - q.b);
-    seg(hx, hy, kx, ky, 2, "#000"); seg(kx, ky, fx, fy, 2, "#000"); seg(hx, hy, kx, ky, 1, skin); seg(kx, ky, fx, fy, 1, skin);
-    const bx = Math.round(fx), by = Math.round(fy);   /* boot, toe forward */
-    g.fillStyle = "#000"; g.fillRect(bx - 3, by - 2, 9, 5); g.fillStyle = "#6b3a1c"; g.fillRect(bx - 2, by - 1, 7, 3); g.fillStyle = "#8f5a2e"; g.fillRect(bx - 2, by - 1, 2, 1);
-  };
-  leg(pose(Math.PI), "#e9b494"); leg(pose(0), "#ffd9bf");
+  const hx = 20, hy = 31;
+  if (view === "left" || view === "right") {
+    const pose = k => moving ? { a: .32 * Math.sin(ph + k), b: .6 * Math.max(0, Math.sin(ph + k - .9)) } : { a: 0, b: 0 };
+    const leg = (q, skin) => {
+      const kx = hx + LL.l1 * Math.sin(q.a), ky = hy + LL.l1 * Math.cos(q.a), fx = kx + LL.l2 * Math.sin(q.a - q.b), fy = ky + LL.l2 * Math.cos(q.a - q.b);
+      seg(hx, hy, kx, ky, 2, "#000"); seg(kx, ky, fx, fy, 2, "#000"); seg(hx, hy, kx, ky, 1, skin); seg(kx, ky, fx, fy, 1, skin);
+      const bx = Math.round(fx), by = Math.round(fy);   /* boot, toe forward */
+      g.fillStyle = "#000"; g.fillRect(bx - 3, by - 2, 9, 5); g.fillStyle = "#6b3a1c"; g.fillRect(bx - 2, by - 1, 7, 3); g.fillStyle = "#8f5a2e"; g.fillRect(bx - 2, by - 1, 2, 1);
+    };
+    leg(pose(Math.PI), "#e9b494"); leg(pose(0), "#ffd9bf");
+  } else {   /* walking toward you or away: legs side by side, stepping */
+    for (const [k, dx] of [[0, -3], [Math.PI, 3]]) {
+      const lift = moving ? 3 * Math.max(0, Math.sin(ph + k)) : 0, x = hx + dx, fy = 64 - lift;
+      seg(x, hy, x, fy, 2, "#000"); seg(x, hy, x, fy, 1, dx < 0 ? "#ffd9bf" : "#e9b494");
+      g.fillStyle = "#000"; g.fillRect(x - 3, fy - 2, 7, 5); g.fillStyle = "#6b3a1c"; g.fillRect(x - 2, fy - 1, 5, 3);
+    }
+  }
   g.fillStyle = "#000"; g.fillRect(hx - 6, hy - 3, 13, 6);                     /* black shorts */
-  for (let r = 0; r < LFACE.length; r++) for (let c = 0; c < 26; c++) { const ch = LFACE[r][c]; if (ch === ".") continue; g.fillStyle = LINK[ch]; g.fillRect(7 + c, r, 1, 1); }
+  const head = view === "back" ? LBACK : LFACE;
+  for (let r = 0; r < head.length; r++) for (let c = 0; c < 26; c++) { const ch = head[r][c]; if (ch === ".") continue; g.fillStyle = LINK[ch]; g.fillRect(7 + c, r, 1, 1); }
   return lilC;
 }
-function sceneLayout() {
-  const st = $("street").getBoundingClientRect(), gb = $("gallery").getBoundingClientRect(), lot = document.querySelector(".lot");
-  DOORX = gb.left - st.left + gb.width * .6275; HYDX = gb.left - st.left - (CW <= 700 ? 10 : 26);
-  LOTX = lot ? lot.getBoundingClientRect().left - st.left + lot.getBoundingClientRect().width * .5 : -40;
+
+/* ---------- the doors: the gallery's and the showroom's glass doors slide open for whoever walks through ---------- */
+const DOORS = { gal: { k: 0, tg: 0, dist: 40, els: () => [$("gdL"), $("gdR")] }, lot: { k: 0, tg: 0, dist: 17, els: () => [document.querySelector(".lotdL"), document.querySelector(".lotdR")] } };
+function stepDoors(dt) {
+  for (const d of Object.values(DOORS)) {
+    const k0 = d.k; d.k += Math.sign(d.tg - d.k) * Math.min(Math.abs(d.tg - d.k), dt * 2.6); if (d.k === k0 && !d.fresh) continue; d.fresh = 0;
+    const e = 1 - (1 - d.k) * (1 - d.k), [L, Rr] = d.els();
+    if (L) L.setAttribute("transform", `translate(${(-d.dist * e).toFixed(1)} 0)`); if (Rr) Rr.setAttribute("transform", `translate(${(d.dist * e).toFixed(1)} 0)`);
+  }
 }
-function drawScene(g, now, dt) {
-  const u = PX * .45, hu = PX * .7, fy = walkY() + PX * .5, du = 24 * u;
-  spr(g, HYD, HYDPAL, HYDX - 4 * hu, fy, hu);
-  const pcx = HYDX + 6 * hu;                            /* where the puddle forms, just right of the hydrant */
+
+/* ---------- the hydrant outside the gallery, and the dogs who visit it ----------
+   after the UFO takes someone: Patriot runs in from the right, pees on the hydrant and goes into the gallery;
+   Sophia comes out of the gallery, poops on the puddle and goes back in (it all fades away slowly);
+   then Lilac walks out of the luxury lot's front door with Ska on a leash and into the gallery. ?dogs=1 starts it after 2 s. */
+const scC = $("scene"), scX = scC.getContext("2d"), SOFF = 130;
+let GDX = 0, GDY = 60, LDX = null, LDY = 60, HYDX = 0, DS = null, STAIN = null, ACT = [], nextDogs = new URLSearchParams(location.search).get("dogs") ? 2 : Infinity;
+function sceneLayout() {
+  scC.width = CW; scC.height = Math.round(CH + SOFF);
+  const cr = $("cars").getBoundingClientRect(), gs = $("gallery").querySelector("svg").getBoundingClientRect(), lot = document.querySelector(".lot");
+  GDX = gs.left - cr.left + gs.width * 251 / 400; GDY = gs.bottom - cr.top;
+  HYDX = CW <= 700 ? GDX + 44 : Math.min(CW - 40, gs.right - cr.left + 30);
+  LDX = null;
+  if (lot) { const lr = lot.getBoundingClientRect(); if (lr.width > 0 && lr.right > 0 && lr.left < CW) { const k = lr.height / 236; LDX = lr.left - cr.left + 300 * (lr.width / 440); LDY = lr.top - cr.top + 222 * k; } }
+  for (const d of Object.values(DOORS)) d.fresh = 1;
+}
+/* closer to the street = bigger */
+const depth = y => { const y0 = Math.min(GDY, LDX == null ? GDY : LDY) - 2, y1 = walkY(); return .6 + .4 * Math.max(0, Math.min(1, (y - y0) / (y1 - y0))); };
+function drawHydrant(g, x, fy) {
+  /* drawn like the cars on the lot: flat colour, a navy outline, one highlight */
+  const k = PX / 4, L = Math.max(1, 2 * k);
+  g.save(); g.lineJoin = "round"; g.strokeStyle = "#1d1546"; g.lineWidth = L;
+  g.fillStyle = "rgba(29,21,70,.35)"; g.beginPath(); g.ellipse(x, fy, 15 * k, 3.5 * k, 0, 0, 6.283); g.fill();
+  const box = (x0, y0, w, h, f) => { g.fillStyle = f; g.beginPath(); g.roundRect(x0, y0, w, h, 1.5 * k); g.fill(); g.stroke(); };
+  box(x - 14 * k, fy - 23 * k, 28 * k, 7 * k, "#ffe27a");                           /* side outlets */
+  box(x - 9 * k, fy - 32 * k, 18 * k, 29 * k, "#ff3a44");                            /* barrel */
+  g.fillStyle = "#ff3a44"; g.beginPath(); g.arc(x, fy - 32 * k, 9 * k, Math.PI, 0); g.closePath(); g.fill(); g.stroke();   /* dome */
+  box(x - 11 * k, fy - 34 * k, 22 * k, 4 * k, "#d62832");                           /* rim */
+  box(x - 3 * k, fy - 45 * k, 6 * k, 5 * k, "#ffe27a");                             /* operating nut */
+  box(x - 12 * k, fy - 5 * k, 24 * k, 5 * k, "#d62832");                            /* base flange */
+  g.fillStyle = "#ffe27a"; g.beginPath(); g.arc(x, fy - 17 * k, 4.5 * k, 0, 6.283); g.fill(); g.stroke();   /* front cap */
+  g.fillStyle = "rgba(255,255,255,.4)"; g.fillRect(x - 6.5 * k, fy - 30 * k, 2.5 * k, 24 * k);
+  g.restore();
+}
+/* an actor works through a list of steps: walk, turn, open a door, wait, fade, pee, poop */
+function actor(kind, x, y, view, alpha, steps) { return { kind, x, y, view, alpha, steps, t: 0, tt: 0, moving: false, ph: 0, pose: null }; }
+function stepActor(a, dt, now) {
+  a.t += dt; a.moving = false;
+  const s = a.steps[0]; if (!s) return;
+  const done = () => { a.steps.shift(); a.tt = 0; };
+  a.tt += dt;
+  if (s.t === "walk") {
+    if (!s.go) { s.go = 1; const ddx = (s.x == null ? a.x : s.x) - a.x; if (Math.abs(ddx) > 3) { const v = ddx > 0 ? "right" : "left"; if (a.view !== v) { a.steps.unshift({ t: "turn", v }); return; } } }
+    const dx = (s.x == null ? a.x : s.x) - a.x, dy = (s.y == null ? a.y : s.y) - a.y, d = Math.hypot(dx, dy), m = s.sp * dt * depth(a.y);
+    if (d <= m) { a.x += dx; a.y += dy; done(); } else { a.x += dx / d * m; a.y += dy / d * m; a.moving = true; a.ph += dt * (s.sp > 60 * PX / 4 ? 14 : 6); }
+  } else if (s.t === "turn") {
+    if (a.view === s.v) return done();
+    if (a.tt > .16) { a.tt = 0; const opp = (a.view === "left" && s.v === "right") || (a.view === "right" && s.v === "left") || (a.view === "front" && s.v === "back") || (a.view === "back" && s.v === "front");
+      a.view = opp ? (a.view === "front" || a.view === "back" ? "right" : "front") : s.v; }
+  } else if (s.t === "door") { DOORS[s.d].tg = s.open ? 1 : 0; if (!s.wait || Math.abs(DOORS[s.d].k - DOORS[s.d].tg) < .02) done(); }
+  else if (s.t === "wait") { if (a.tt >= s.d) done(); }
+  else if (s.t === "alpha") { a.alpha += Math.sign(s.to - a.alpha) * Math.min(Math.abs(s.to - a.alpha), dt / s.d); if (a.alpha === s.to) done(); }
+  else if (s.t === "pee") { a.pose = "pee"; if (a.tt > .4 && a.tt < s.d - .4) STAIN.pee = Math.min(1, STAIN.pee + dt / 2); if (a.tt >= s.d) { a.pose = null; done(); } }
+  else if (s.t === "poop") { a.pose = "poop"; if (a.tt > 1.3) STAIN.poo = 1; if (a.tt >= s.d) { a.pose = null; done(); } }
+  else if (s.t === "fn") { s.f(now); done(); }
+}
+function drawDog(g, a, x, y, view, alpha) {
+  const u = PX * .45 * depth(y), f = a.moving ? Math.floor(a.t * 9) % 2 : 0;
+  if (view === "front" || view === "back") { spr(g, dogFB(a.kind, view === "back", a.moving ? [0, 1, 0, 2][Math.floor(a.t * 8) % 4] : 0), DVIEW[a.kind], x - 6.5 * u, y, u, false, alpha); return; }
+  const flip = view === "left", left = x - 12 * u;
+  if (a.pose === "poop") { spr(g, DOGS[a.kind].body.concat(DOGS[a.kind].b), DOGPAL, left, y + 2 * u, u, flip, alpha, r => r >= 18); return; }
+  spr(g, a.pose === "pee" ? DOGS[a.kind].body.concat(DOGS[a.kind].a) : dogRows(a.kind, f), DOGPAL, left, y, u, flip, alpha);
+  if (a.pose === "pee") {
+    const lx = flip ? x + 10 * u : left + 2 * u;
+    g.fillStyle = DOGPAL.d === undefined ? "#000" : (a.kind === "patriot" ? DOGPAL.m : DOGPAL.t); g.fillRect(Math.round(lx), Math.round(y - 9 * u), Math.ceil(2 * u), Math.ceil(4 * u));   /* lifted back leg */
+    if (a.tt > .4 && a.tt < 2.6) { const k = PX / 4, sx = lx, sy = y - 7 * u, ex = HYDX + 7 * k, ey = y - 14 * k; g.fillStyle = "#f2d23c";
+      for (let i = 0; i < 7; i++) { const q = ((i / 7) + a.tt * 2) % 1, px = sx + (ex - sx) * q, py = sy + (ey - sy) * q - Math.sin(q * Math.PI) * 6 * u; g.fillRect(Math.round(px), Math.round(py), Math.ceil(u), Math.ceil(u)); } }
+  }
+}
+function drawLilac(g, a) {
+  const s = depth(a.y), lu = PX * .38 * s, lw = 40 * lu, lh = 68 * lu, fr = lilacFrame(a.ph, a.view, a.moving), top = Math.round(a.y - 66 * lu);
+  g.save(); g.globalAlpha = a.alpha; g.imageSmoothingEnabled = false;
+  if (a.view === "left") { g.translate(Math.round(a.x + lw / 2), 0); g.scale(-1, 1); g.drawImage(fr, 0, top, lw, lh); } else g.drawImage(fr, Math.round(a.x - lw / 2), top, lw, lh);
+  g.restore();
+}
+/* Ska trots alongside Lilac on the leash: out in front when walking along the street, at her side otherwise */
+function drawWalk(g, L, dt) {
+  const s = depth(L.y), side = L.view === "left" || L.view === "right", dir = L.view === "left" ? -1 : 1;
+  const tx = L.x + (side ? dir * 11 : 10) * PX * s, ty = L.y + (side ? 0 : 1);
+  const K = L.sk || (L.sk = { kind: "ska", x: tx, y: ty, t: 0, moving: false });
+  const m = Math.min(1, dt * 7); K.moving = L.moving || Math.abs(tx - K.x) > 2; K.x += (tx - K.x) * m; K.y += (ty - K.y) * m; K.t += dt;
+  const u = PX * .45 * depth(K.y), lu = PX * .38 * s;
+  const hx = L.x + (side ? dir * 13 : 13) * lu, hy = L.y - 66 * lu + 30 * lu, cx = K.x + (side ? dir * 7 * u : 0), cy = K.y - (side ? 9 : 11) * u;
+  const draw = [[K.y, () => drawDog(g, K, K.x, K.y, L.view, L.alpha)], [L.y + .1, () => drawLilac(g, L)]].sort((p, q) => p[0] - q[0]);
+  draw[0][1](); g.save(); g.globalAlpha = L.alpha; g.strokeStyle = "#1d1546"; g.lineWidth = Math.max(1, PX * .35 * s); g.beginPath(); g.moveTo(hx, hy); g.quadraticCurveTo((hx + cx) / 2, Math.max(hy, cy) + 3 * PX * s, cx, cy); g.stroke(); g.restore(); draw[1][1]();
+}
+function startDogs(now) {
+  const wy = walkY() + PX * .5, k = PX / 4, u = PX * .45, run = 120 * PX / 4, slow = 22 * PX / 4, stroll = 30 * PX / 4, pcx = HYDX + 10 * k;
+  STAIN = { pee: 0, poo: 0, a: 1, fadeT: 0 };
+  const enter = (who) => [{ t: "turn", v: "back" }, { t: "door", d: "gal", open: true, wait: true }, { t: "walk", y: GDY, sp: slow }, { t: "alpha", to: 0, d: .35 }, { t: "door", d: "gal", open: false }];
+  const lilac = () => {
+    const toGal = (x) => (GDX >= x ? "right" : "left");
+    const steps = LDX != null
+      ? [{ t: "door", d: "lot", open: true, wait: true }, { t: "alpha", to: 1, d: .4 }, { t: "walk", y: wy, sp: slow }, { t: "door", d: "lot", open: false }, { t: "turn", v: toGal(LDX) }]
+      : [];
+    const L = LDX != null ? actor("lilac", LDX, LDY, "front", 0, steps) : actor("lilac", -50, wy, "right", 1, steps);
+    steps.push({ t: "walk", x: GDX - 6 * PX, sp: stroll }, ...enter(), { t: "fn", f: () => { L.gone = 1; DS = null; } });
+    ACT.push(L);
+  };
+  const sophia = () => {
+    const S = actor("sophia", GDX, GDY, "front", 0, [{ t: "door", d: "gal", open: true, wait: true }, { t: "alpha", to: 1, d: .3 }, { t: "walk", y: wy, sp: slow * 1.4 }, { t: "door", d: "gal", open: false },
+      { t: "walk", x: pcx + 11 * u, sp: run }, { t: "turn", v: "right" }, { t: "poop", d: 2.3 }, { t: "walk", x: GDX, sp: run }, ...enter(),
+      { t: "fn", f: (t) => { S.gone = 1; STAIN.fadeT = t; } }, { t: "wait", d: .6 }]);
+    S.steps.push({ t: "fn", f: lilac });
+    ACT.push(S);
+  };
+  const P = actor("patriot", CW + 40, wy, "left", 1, [{ t: "walk", x: HYDX + 14 * k + 11 * u, sp: run }, { t: "turn", v: "right" }, { t: "pee", d: 3 }, { t: "walk", x: GDX, sp: run }, ...enter(),
+    { t: "fn", f: () => { P.gone = 1; } }, { t: "wait", d: .8 }]);
+  P.steps.push({ t: "fn", f: sophia });
+  ACT.push(P); DS = { P };
+  /* Patriot's last steps run after he is gone from ACT, so keep stepping him separately */
+}
+window.__scene = () => ({ GDX, GDY, LDX, LDY, HYDX, w: walkY(), act: ACT.filter(a => !a.gone).map(a => a.kind + ":" + Math.round(a.x) + "," + Math.round(a.y) + "," + a.view + "," + (a.steps[0] || {}).t + "," + a.alpha.toFixed(1)).join(" | "), doors: DOORS.gal.k.toFixed(2) + "/" + DOORS.lot.k.toFixed(2) });
+function drawScene(now, dt) {
+  const g = scX; g.setTransform(1, 0, 0, 1, 0, SOFF); g.clearRect(0, -SOFF, CW, CH + SOFF); g.imageSmoothingEnabled = false;
+  stepDoors(dt);
+  const fy = walkY() + PX * .5, k = PX / 4, pcx = HYDX + 10 * k;
   if (STAIN) {
     if (STAIN.fadeT) STAIN.a = Math.max(0, 1 - (now - STAIN.fadeT) / 25);
-    if (STAIN.pee > 0) { g.globalAlpha = .85 * STAIN.a; g.fillStyle = "#f2d23c"; const w = Math.round(14 * u * STAIN.pee); g.fillRect(Math.round(pcx - w / 2), Math.round(fy - u), w, Math.ceil(u)); g.fillRect(Math.round(pcx - w / 3), Math.round(fy - 2 * u), Math.round(w * .66), Math.ceil(u)); g.globalAlpha = 1; }
-    if (STAIN.poo) spr(g, ["..k..", ".kbk.", "kbBbk", "kbbbk"], { k: "#3b2414", b: "#6b3f1f", B: "#8e5a30" }, pcx - 2.5 * u * 1.2, fy - u, u * 1.2, false, STAIN.a);
-    if (STAIN.a <= 0) STAIN = null;
+    if (STAIN.pee > 0) { g.fillStyle = `rgba(242,210,60,${.8 * STAIN.a})`; g.beginPath(); g.ellipse(pcx, fy, 12 * k * STAIN.pee + 1, 3 * k, 0, 0, 6.283); g.fill(); }
   }
-  if (!DS && now > nextDogs) { DS = { ph: "patOut", t: 0, x: DOORX - du / 2 }; nextDogs = Infinity; STAIN = { pee: 0, poo: 0, a: 1, fadeT: 0 }; }
-  if (!DS) return;
-  const D = DS; D.t += dt; const run = 120 * PX / 4, fade = (t0) => Math.min(1, D.t / .35);
-  const go = (ph) => { D.ph = ph; D.t = 0; };
-  const frame = Math.floor(D.t * 9) % 2;
-  if (D.ph === "patOut" || D.ph === "sophOut") {
-    const who = D.ph === "patOut" ? "patriot" : "sophia", target = who === "patriot" ? HYDX + 4 * hu + 1 : pcx - 6 * u;
-    D.x = Math.max(target, D.x - run * dt); spr(g, dogRows(who, frame), DOGPAL, D.x, fy, u, true, fade());
-    if (D.x <= target) go(who === "patriot" ? "pee" : "poop");
-  } else if (D.ph === "pee") {
-    spr(g, DOGS.patriot.body.concat(DOGS.patriot.a), DOGPAL, D.x, fy, u, false, 1, r => r >= 16 && r <= 18 && false);
-    g.fillStyle = DOGPAL.m; g.fillRect(Math.round(D.x + 2 * u), Math.round(fy - 9 * u), Math.ceil(2 * u), Math.ceil(4 * u));   /* lifted back leg */
-    if (D.t > .4 && D.t < 2.6) { g.fillStyle = "#f2d23c"; for (let i = 0; i < 6; i++) { const k = ((i / 6) + D.t * 2) % 1, x = D.x + 3 * u - k * 4 * hu, y = fy - 8 * u + k * k * 7 * u; g.fillRect(Math.round(x), Math.round(y), Math.ceil(u), Math.ceil(u)); } STAIN.pee = Math.min(1, (D.t - .4) / 2); }
-    if (D.t > 3) go("patBack");
-  } else if (D.ph === "patBack" || D.ph === "sophBack") {
-    const who = D.ph === "patBack" ? "patriot" : "sophia", end = DOORX - du / 2;
-    D.x = Math.min(end, D.x + run * dt); const a = D.x >= end ? Math.max(0, 1 - (D.t - D.arrive) / .35) : 1; if (D.x >= end && D.arrive == null) D.arrive = D.t;
-    spr(g, dogRows(who, frame), DOGPAL, D.x, fy, u, false, a);
-    if (a <= 0) { D.arrive = null; if (who === "patriot") { go("sophOut"); D.x = DOORX - du / 2; } else { STAIN.fadeT = now; go("walkIn"); D.x = LOTX; D.dir = DOORX > LOTX ? 1 : -1; } }
-  } else if (D.ph === "poop") {
-    spr(g, DOGS.sophia.body.concat(DOGS.sophia.b), DOGPAL, D.x, fy + 2 * u, u, false, 1, r => r >= 18);   /* squatting, facing away */
-    if (D.t > 1.3) STAIN.poo = 1;
-    if (D.t > 2.3) go("sophBack");
-  } else if (D.ph === "walkIn") {
-    if (D.t < .05) D.wait = 1;
-    const sp = 30 * PX / 4, end = DOORX; D.x += D.dir * sp * dt; const there = D.dir > 0 ? D.x >= end : D.x <= end; if (there && D.arrive == null) D.arrive = D.t;
-    const a = there ? Math.max(0, 1 - (D.t - D.arrive) / .5) : Math.min(1, D.t / .6), step = Math.floor(D.t * 4) % 2;
-    const lu = PX * .38, lw = 40 * lu, lh = 68 * lu, lx = D.x - lw / 2, dogX = D.x + D.dir * 8 * PX - (D.dir > 0 ? 0 : du);
-    /* leash from Lilac's hand (bottom corner of her shoulders) to Ska's harness, with a little sag */
-    const hx = D.x + D.dir * 12 * lu, hy = fy - lh + 30 * lu, cx = dogX + 12 * u, cy = fy - 8 * u;
-    g.globalAlpha = a; g.strokeStyle = "#1d1546"; g.lineWidth = Math.max(1, PX * .35); g.beginPath(); g.moveTo(hx, hy); g.quadraticCurveTo((hx + cx) / 2, Math.max(hy, cy) + 3 * PX, cx, cy); g.stroke(); g.globalAlpha = 1;
-    spr(g, dogRows("ska", Math.floor(D.t * 7) % 2), DOGPAL, dogX, fy, u, D.dir < 0, a);
-    g.save(); g.globalAlpha = a; g.imageSmoothingEnabled = false; const fr = lilacFrame(D.t * 6);
-    if (D.dir < 0) { g.translate(Math.round(lx + lw), 0); g.scale(-1, 1); g.drawImage(fr, 0, Math.round(fy - lh + 2 * lu), lw, lh); } else g.drawImage(fr, Math.round(lx), Math.round(fy - lh + 2 * lu), lw, lh);
-    g.restore();
-    if (there && a <= 0) DS = null;
-  }
+  drawHydrant(g, HYDX, fy);
+  if (STAIN && STAIN.poo) { const u = PX * .45 * 1.2; spr(g, ["..k..", ".kbk.", "kbBbk", "kbbbk"], { k: "#3b2414", b: "#6b3f1f", B: "#8e5a30" }, pcx - 2.5 * u, fy - u * .5, u, false, STAIN.a); }
+  if (STAIN && STAIN.a <= 0) STAIN = null;
+  if (!DS && now > nextDogs) { nextDogs = Infinity; startDogs(now); }
+  for (const a of ACT.slice()) stepActor(a, dt, now);
+  ACT = ACT.filter(a => !(a.gone && !a.steps.length));
+  for (const a of ACT.filter(a => !a.gone).sort((p, q) => p.y - q.y)) { if (a.kind === "lilac") drawWalk(g, a, dt); else drawDog(g, a, a.x, a.y, a.view, a.alpha); }
 }
 
 /* ---------- loop: only runs while a part is on screen ---------- */
@@ -1130,7 +1251,7 @@ const io = new IntersectionObserver(es => { for (const e of es) vis[e.target.id]
 function frame(ms) {
   raf = 0; const t = ms / 1000, dt = Math.min(.05, (ms - (lastMs || ms)) / 1000); lastMs = ms;
   if (vis.bg) drawBg(t);
-  if (vis.cars && !RM) { drawCars(t, dt); drawUfo(t, dt); drawAnts(t, dt); }
+  if (vis.cars && !RM) { drawCars(t, dt); drawScene(t, dt); drawUfo(t, dt); drawAnts(t, dt); }
   if (vis.fire) drawFire(t);
   if (!RM && (vis.bg || vis.fire || vis.cars)) raf = requestAnimationFrame(frame);
 }
