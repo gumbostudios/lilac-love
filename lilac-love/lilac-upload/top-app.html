@@ -50,10 +50,16 @@ canvas{display:block}
 .bld.gal{--hg:rgba(255,222,120,.95)}
 .tag{position:absolute;left:50%;top:-34px;transform:translate(-50%,6px);opacity:0;transition:.25s;pointer-events:none;white-space:nowrap;
   font:400 10px/1 "Press Start 2P",monospace;color:#fff;background:#2a1f55;padding:8px 10px 7px;border-radius:8px;box-shadow:0 0 0 2px var(--hg),0 0 18px var(--hg)}
-.tip{position:absolute;left:50%;bottom:-6px;transform:translate(-50%,100%);width:max-content;max-width:min(260px,42vw);text-align:center;pointer-events:none;z-index:6;
-  font:600 9px/1.35 Archivo,Arial,sans-serif;letter-spacing:.02em;color:#1d1546;background:rgba(246,243,255,.92);border:1px solid #9b7bff;border-radius:4px;padding:3px 6px 2px;box-shadow:0 2px 0 rgba(29,21,70,.25)}
-.tip b{font-weight:800}
-@media (max-width:700px){.tip{font-size:7px;padding:2px 4px 1px;max-width:44vw}}
+/* rooftop billboard on the gallery's glass block */
+.bb{position:absolute;left:33%;width:62%;bottom:calc(85.6% - 1px);padding-bottom:clamp(8px,1.6vw,18px);pointer-events:none;z-index:1}
+.bbl{position:absolute;bottom:0;left:16%;width:clamp(3px,.45vw,6px);height:clamp(8px,1.6vw,18px);background:#3d3778}
+.bbl.r{left:auto;right:16%}
+.bbb{position:relative;display:block;text-align:center;background:linear-gradient(#fffdf6,#efeaff);border:clamp(2px,.3vw,4px) solid #2a2450;border-radius:2px;
+  padding:.5em .6em .45em;font:700 clamp(6px,.72vw,10px)/1.3 Archivo,Arial,sans-serif;color:#1d1546;text-transform:uppercase;letter-spacing:.03em;
+  box-shadow:0 0 0 1px rgba(255,255,255,.3),0 3px 0 rgba(29,21,70,.35),0 0 18px rgba(255,236,170,.45)}
+.bbb b{display:block;font:400 1.15em/1.3 'Press Start 2P',monospace;color:#9b7bff;margin-bottom:.25em}
+.bbb::before{content:"";position:absolute;left:8%;right:8%;top:-.55em;height:.5em;background:radial-gradient(circle,#fff3c0 35%,transparent 40%) 0 0/16.6% 100% repeat-x;opacity:.9}
+@media (max-width:700px){.bbb{font-size:5.5px;padding:.45em .4em .4em}}
 .bld:hover .tag,.bld:focus-visible .tag{opacity:1;transform:translate(-50%,0)}
 @media (hover:none),(max-width:700px){.tag{opacity:1;transform:translate(-50%,0);font-size:8px;padding:6px 8px 5px;top:-26px;animation:bob 1.6s ease-in-out infinite}}
 @keyframes bob{50%{transform:translate(-50%,-4px)}}
@@ -121,7 +127,7 @@ canvas{display:block}
     <svg class="lamp" viewBox="0 0 34 190" aria-hidden="true"><circle cx="17" cy="20" r="16" fill="#fff3c0" opacity=".25"/><rect x="15" y="28" width="4" height="162" fill="#3d3778"/><rect x="9" y="12" width="16" height="16" rx="3" fill="#fff6cf"/><rect x="7" y="8" width="20" height="5" rx="2" fill="#3d3778"/><rect x="11" y="184" width="12" height="6" fill="#3d3778"/></svg>
     <a class="bld gal" id="gallery" href="https://www.lilacslair.com/gallery" target="_top" aria-label="Enter the Tall Girl Gallery, open now">
       <span class="tag">ENTER GALLERY ▸</span>
-      <span class="tip"><b>3D TIP:</b> turn on <b>graphics acceleration</b> in your browser settings for the full gallery</span>
+      <span class="bb" aria-hidden="true"><span class="bbl"></span><span class="bbl r"></span><span class="bbb"><b>3D TIP</b>turn on graphics acceleration in your browser settings for the full gallery</span></span>
       <svg viewBox="0 0 400 430" aria-hidden="true">
         <defs>
           <filter id="gl2" x="-30%" y="-80%" width="160%" height="260%"><feGaussianBlur stdDeviation="2.8" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
@@ -235,10 +241,13 @@ function apartment(w, h) {
 }
 
 /* used car lot between the arcade and the gallery, under a big pole sign with the Luxury Lot logo */
-document.head.insertAdjacentHTML("beforeend", "<style>.tube{transform-box:fill-box;transform-origin:50% 100%;animation:tube 1.3s ease-in-out infinite}.tube .arm{transform-box:fill-box;transform-origin:0 50%;animation:arm .65s ease-in-out infinite alternate}@keyframes tube{0%,100%{transform:skewX(0)}25%{transform:skewX(-12deg) scaleY(.94)}50%{transform:skewX(8deg)}75%{transform:skewX(-4deg) scaleY(.98)}}@keyframes arm{from{transform:rotate(-35deg)}to{transform:rotate(40deg)}}.flag{animation:flag 1.6s ease-in-out infinite alternate;transform-box:fill-box;transform-origin:50% 0}@keyframes flag{to{transform:skewX(14deg)}}@media (prefers-reduced-motion:reduce){.tube,.tube .arm,.flag{animation:none}}</style>");
+document.head.insertAdjacentHTML("beforeend", "<style>.tube{transform-box:fill-box;transform-origin:50% 100%;animation:tube 1.3s ease-in-out infinite}.tube .arm{transform-box:fill-box;transform-origin:0 50%;animation:arm .65s ease-in-out infinite alternate}@keyframes tube{0%,100%{transform:skewX(0)}25%{transform:skewX(-12deg) scaleY(.94)}50%{transform:skewX(8deg)}75%{transform:skewX(-4deg) scaleY(.98)}}@keyframes arm{from{transform:rotate(-35deg)}to{transform:rotate(40deg)}}.flag{animation:flag 1.6s ease-in-out infinite alternate;transform-box:fill-box;transform-origin:50% 0}@keyframes flag{to{transform:skewX(14deg)}}@media (prefers-reduced-motion:reduce){.tube,.tube .arm,.flag{animation:none}}.lot .hood{transition:transform .35s cubic-bezier(.3,1.6,.5,1)}.lot .bay{opacity:0;transition:opacity .2s}.lot.boil .hood{transform:rotate(-58deg)}.lot.boil .bay{opacity:1}.lot .smoke{opacity:0;transform-box:fill-box;transform-origin:50% 50%}.lot.boil .smoke{animation:smoke 2.5s ease-out infinite}@keyframes smoke{0%{opacity:0;transform:translate(0,0) scale(.6)}15%{opacity:.85}100%{opacity:0;transform:translate(var(--sx),-60px) scale(3.2)}}@media (prefers-reduced-motion:reduce){.lot.boil .smoke{animation:none;opacity:.5}}</style>");
+/* every so often the red car blows a gasket: hood pops, smoke pours out for ~8 s */
+(function boil() { const on = () => document.querySelectorAll(".lot").forEach(l => l.classList.add("boil")), off = () => document.querySelectorAll(".lot").forEach(l => l.classList.remove("boil"));
+  const cyc = () => { on(); setTimeout(off, 8000); setTimeout(cyc, 8000 + 9000 + Math.random() * 8000); }; setTimeout(cyc, 4000); })();
 function carLot(maxW) {
   /* a dealership showroom (logo across the top, cars in the glass), with the stock out front under bunting */
-  const w = 440, h = 236, sc = Math.min(1.08, (maxW || 999) / w), s = el("svg", { viewBox: `0 0 ${w} ${h}`, width: w * sc, height: h * sc, class: "fill", "aria-hidden": "true" });
+  const w = 440, h = 236, sc = Math.min(1.08, (maxW || 999) / w), s = el("svg", { viewBox: `0 0 ${w} ${h}`, width: w * sc, height: h * sc, class: "fill lot", "aria-hidden": "true", overflow: "visible" });
   el("rect", { x: 0, y: 220, width: w, height: 16, fill: "#8b85c2" }, s);
   for (let x = 6; x < w; x += 78) el("rect", { x, y: 222, width: 3, height: 14, fill: "#f3f0ff", opacity: .8 }, s);
   /* showroom */
@@ -291,6 +300,11 @@ function carLot(maxW) {
     for (const [rx, ry, rr] of [[x + 8, 220, 3.5], [x + 60, 224, 4], [x + 50, 216, 2.5]]) el("circle", { cx: rx, cy: ry, r: rr, fill: "#8a4a2a", opacity: .85 }, car);
     el("path", { d: `M${x + 12} 214 q4 4 9 0`, fill: "none", stroke: "#1d1546", "stroke-width": 1.2, opacity: .6 }, car);
     if (i === 1) el("rect", { x: x + 62, y: 224, width: 12, height: 3, fill: "#9a95c6", transform: `rotate(24 ${x + 62} 224)` }, car);
+    if (i === 0) {   /* engine trouble: the bay, a hood hinged at the windshield, and smoke */
+      el("rect", { x: x + 59, y: 209, width: 16, height: 4, fill: "#1d1546", class: "bay" }, car);
+      el("path", { d: `M${x + 58} 208 h12 q6 0 6 5 h-18 z`, fill: "#ff3a44", stroke: "#1d1546", "stroke-width": 2, class: "hood", style: `transform-origin:${x + 58}px 210px` }, car);
+      for (let k = 0; k < 7; k++) el("circle", { cx: x + 66, cy: 206, r: 5, fill: k % 2 ? "#a8a3bf" : "#7f7a99", class: "smoke", style: `animation-delay:${(k * .36).toFixed(2)}s;--sx:${(k % 3 - 1) * 9 + 4}px` }, car);
+    }
     for (const [k, wx] of [[0, x + 14], [1, x + 56]]) {
       if (i === 2 && k === 0) { el("ellipse", { cx: wx, cy: 233, rx: 8, ry: 4.5, fill: "#141020" }, car); continue; }
       el("circle", { cx: wx, cy: 230, r: 7, fill: "#141020" }, car); if (!(i === 0 && k === 1)) el("circle", { cx: wx, cy: 230, r: 3, fill: "#c9c6e6" }, car);
@@ -307,7 +321,8 @@ function tree(w, h) {
 }
 /* both "ENTER" labels sit at the same height, just above the taller of the two buildings */
 function alignTags() {
-  const bs = ["arcade", "gallery"].map($), tops = bs.map(b => b.getBoundingClientRect().top), hi = Math.min(...tops), gap = innerWidth <= 700 ? 26 : 34;
+  const bs = ["arcade", "gallery"].map($), tops = bs.map(b => b.getBoundingClientRect().top), gap = innerWidth <= 700 ? 26 : 34;
+  const hi = Math.min(...bs.map((b, i) => { const x = b.querySelector(".bb"); return x ? Math.min(tops[i], x.getBoundingClientRect().top) : tops[i]; }));
   bs.forEach((b, i) => { const t = b.querySelector(".tag"); if (t) t.style.top = (hi - tops[i] - gap) + "px"; });
 }
 function buildRow() {
