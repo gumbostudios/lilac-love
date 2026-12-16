@@ -261,6 +261,10 @@ function cloudSprite(w, h, base, hi, sh) {
   return c;
 }
 function layout() {
+  /* fill whatever height the Wix embed gives us: extra height goes to the sky, the street and the fire */
+  const ds = document.documentElement.style; ["--sky", "--street", "--fire"].forEach(v => ds.removeProperty(v));
+  const extra = innerHeight - (cssPx("--sky") + cssPx("--street") + cssPx("--soil") + cssPx("--fire"));
+  if (extra > 4) { ds.setProperty("--sky", cssPx("--sky") + extra * .55 + "px"); ds.setProperty("--street", cssPx("--street") + extra * .15 + "px"); ds.setProperty("--fire", cssPx("--fire") + extra * .3 + "px"); }
   DPR = Math.min(devicePixelRatio || 1, 1.5);
   W = innerWidth; HS = cssPx("--sky"); HT = HS + cssPx("--street");
   bg.width = Math.round(W * DPR); bg.height = Math.round(HT * DPR);
