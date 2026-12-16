@@ -17,18 +17,18 @@ var BLOCK = ["nigger","nigga","faggot","fag","kike","chink","spick","wetback","t
 function clean_(t) { var s = String(t || "").toLowerCase().replace(/0/g,"o").replace(/[1!|]/g,"i").replace(/3/g,"e").replace(/[@4]/g,"a").replace(/[$5]/g,"s").replace(/[^a-z]/g,""); for (var i = 0; i < BLOCK.length; i++) if (s.indexOf(BLOCK[i]) >= 0) return false; return true; }
 function sheet_() {
   var ss = SpreadsheetApp.getActiveSpreadsheet(), sh = ss.getSheetByName("paintings");
-  if (!sh) { sh = ss.insertSheet("paintings"); sh.appendRow(["id", "n", "slot", "name", "at", "uid", "hidden", "reports", "img…"]); sh.setFrozenRows(1); }
+  if (!sh) { sh = ss.insertSheet("paintings"); sh.appendRow(["id", "n", "slot", "name", "title", "at", "uid", "hidden", "reports", "img…"]); sh.setFrozenRows(1); }
   return sh;
 }
 function out_(o) { return ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON); }
-function img_(row) { var s = ""; for (var c = 8; c < row.length; c++) s += String(row[c] || ""); return s; }
+function img_(row) { var s = ""; for (var c = 9; c < row.length; c++) s += String(row[c] || ""); return s; }
 
 function doGet() {
   var rows = sheet_().getDataRange().getValues().slice(1), slots = [null, null, null, null, null, null];
   for (var i = 0; i < rows.length; i++) {
-    var r = rows[i]; if (r[6] === true || String(r[6]).toUpperCase() === "TRUE") continue;
+    var r = rows[i]; if (r[7] === true || String(r[7]).toUpperCase() === "TRUE") continue;
     var s = Number(r[2]), cur = slots[s];
-    if (s >= 0 && s < 6 && (!cur || Number(r[1]) > cur.n)) slots[s] = { id: String(r[0]), n: Number(r[1]), name: String(r[3] || ""), at: Number(r[4]) || 0, img: img_(r) };
+    if (s >= 0 && s < 6 && (!cur || Number(r[1]) > cur.n)) slots[s] = { id: String(r[0]), n: Number(r[1]), name: String(r[3] || ""), title: String(r[4] || ""), at: Number(r[5]) || 0, img: img_(r) };
   }
   return out_({ slots: slots });
 }
@@ -46,8 +46,10 @@ function doPost(e) {
       if (!/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+\/=]+$/.test(img) || img.length > MAX_CHARS) return out_({ ok: false, why: "That painting couldn't be saved." });
       var name = String(d.name || "").toUpperCase().replace(/[^A-Z0-9 ._-]/g, "").trim().slice(0, 16);
       if (!clean_(name)) name = "";
+      var title = String(d.title || "").replace(/[^A-Za-z0-9 .,!?'&-]/g, "").replace(/\s+/g, " ").trim().slice(0, 28);
+      if (!clean_(title)) title = "";
       var last = sh.getLastRow(), n = last > 1 ? Number(sh.getRange(last, 2).getValue()) + 1 : 0;
-      var row = ["p" + n + "_" + Date.now().toString(36), n, n % 6, name, Date.now(), uid, false, 0];
+      var row = ["p" + n + "_" + Date.now().toString(36), n, n % 6, name, title, Date.now(), uid, false, 0];
       for (var i = 0; i < img.length; i += CHUNK) row.push(img.slice(i, i + CHUNK));
       sh.appendRow(row);
       cache.put("add_" + uid, "1", 60);
@@ -56,14 +58,14 @@ function doPost(e) {
     if (d.action === "report") {
       var id = String(d.id || ""), key = "rep_" + uid + "_" + id;
       if (cache.get(key)) return out_({ ok: true });
-      var vals = sh.getRange(1, 1, sh.getLastRow(), 8).getValues();
+      var vals = sh.getRange(1, 1, sh.getLastRow(), 9).getValues();
       for (var r = 1; r < vals.length; r++) if (String(vals[r][0]) === id) {
-        sh.getRange(r + 1, 7, 1, 2).setValues([[true, Number(vals[r][7] || 0) + 1]]);
+        sh.getRange(r + 1, 8, 1, 2).setValues([[true, Number(vals[r][8] || 0) + 1]]);
         cache.put(key, "1", 21600);
         try {
           var to = OWNER_EMAIL || Session.getEffectiveUser().getEmail();
           MailApp.sendEmail(to, "Lilac gallery: a painting was reported",
-            "A visitor reported painting " + id + " (signed: " + (vals[r][3] || "anonymous") + "). It's hidden now.\n\n" +
+            "A visitor reported painting " + id + " (\"" + (vals[r][4] || "untitled") + "\", signed: " + (vals[r][3] || "anonymous") + "). It's hidden now.\n\n" +
             "To put it back, set its 'hidden' cell to FALSE in the paintings tab:\n" + SpreadsheetApp.getActiveSpreadsheet().getUrl());
         } catch (x) {}
         return out_({ ok: true });
