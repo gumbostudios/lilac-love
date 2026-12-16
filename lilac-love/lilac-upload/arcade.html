@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lilac Arcade</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Monoton&family=Press+Start+2P&family=VT323&display=swap">
+<style>
+/* LILAC ARCADE: a row of vintage cabinets. Each cabinet is one entry in GAMES (in the script below):
+     { title: "PAC-THING", by: "who made it", url: "https://…/game.html", color: "#ff8fe0" }
+   A cabinet with a url opens that game on a big CRT screen; one without shows COMING SOON. */
+:root{--pink:#ff8fe0;--cyan:#7ef7ff;--yel:#ffe27a;--ink:#140d33;--f:"Press Start 2P",monospace}
+*{box-sizing:border-box}
+html,body{margin:0;min-height:100%;background:#0b0720;color:#fff;font-family:var(--f)}
+body{background:
+  radial-gradient(ellipse 80% 50% at 50% 0%,rgba(155,123,255,.28),transparent 70%),
+  repeating-linear-gradient(90deg,rgba(255,255,255,.025) 0 2px,transparent 2px 80px),
+  linear-gradient(#150d38,#0b0720 60%);min-height:100vh;overflow-x:hidden}
+/* checker carpet */
+body::after{content:"";position:fixed;left:0;right:0;bottom:0;height:22vh;z-index:-1;pointer-events:none;
+  background:repeating-conic-gradient(#1c1250 0 25%,#120b36 0 50%) 0 0/48px 48px;
+  -webkit-mask:linear-gradient(transparent,#000 60%);mask:linear-gradient(transparent,#000 60%)}
+header{text-align:center;padding:26px 14px 6px;position:relative}
+.marq{display:inline-block;position:relative;padding:18px 34px 14px;border-radius:18px;background:#1d1546;box-shadow:0 0 0 4px var(--pink),0 0 40px rgba(255,143,224,.5),inset 0 0 30px rgba(255,143,224,.25)}
+.marq h1{margin:0;font:400 clamp(34px,7vw,78px)/1 "Monoton",var(--f);color:#ffd0f4;text-shadow:0 0 8px #ff8fe0,0 0 22px #ff8fe0,0 0 44px #ff4fd0;letter-spacing:.04em;animation:flick 6s infinite}
+@keyframes flick{0%,46%,50%,100%{opacity:1}47%{opacity:.4}48%{opacity:1}49%{opacity:.6}}
+.bulbs{position:absolute;inset:-12px;pointer-events:none}
+.bulbs i{position:absolute;width:8px;height:8px;border-radius:50%;background:var(--yel);box-shadow:0 0 8px var(--yel);animation:chase 1s steps(1) infinite}
+.bulbs i:nth-child(odd){animation-delay:-.5s}
+@keyframes chase{50%{background:#5a3f7a;box-shadow:none}}
+.sub{font:400 22px/1 "VT323",monospace;color:var(--cyan);margin:16px 0 0;letter-spacing:.1em;text-shadow:0 0 8px var(--cyan)}
+.top{position:fixed;left:14px;top:14px;z-index:5;display:flex;gap:10px}
+.exit{font:400 10px/1 var(--f);color:#fff;text-decoration:none;background:#b22228;padding:11px 13px 9px;border-radius:9px;box-shadow:0 0 0 2px #ff8a90,0 3px 0 #000,0 0 18px rgba(255,60,70,.5);cursor:pointer;border:0}
+.exit:hover{filter:brightness(1.15)}
+.coins{position:fixed;right:14px;top:14px;z-index:5;font:400 22px/1 "VT323",monospace;color:var(--yel);background:#1d1546;padding:8px 12px;border-radius:9px;box-shadow:0 0 0 2px var(--yel)}
+/* cabinets */
+.floor{display:flex;flex-wrap:wrap;justify-content:center;gap:clamp(14px,2vw,26px);padding:34px 14px 80px;max-width:1300px;margin:0 auto}
+.cab{--c:var(--pink);position:relative;width:172px;flex:none;cursor:pointer;border:0;padding:0;background:none;color:inherit;font:inherit;text-align:center;transition:transform .2s,filter .2s;outline:none}
+.cab:hover,.cab:focus-visible{transform:translateY(-6px);filter:drop-shadow(0 0 18px var(--c))}
+.cab .head{height:46px;margin:0 8px;border-radius:12px 12px 0 0;background:#1d1546;box-shadow:inset 0 0 0 3px var(--c),0 0 18px color-mix(in srgb,var(--c) 50%,transparent);display:grid;place-items:center;padding:0 8px}
+.cab .head b{font:400 9px/1.3 var(--f);color:var(--c);text-shadow:0 0 8px var(--c);overflow:hidden;white-space:nowrap;text-overflow:ellipsis;max-width:100%}
+.cab .body{background:linear-gradient(90deg,#2b1f6b,#3e2f8f 20%,#3e2f8f 80%,#2b1f6b);border-radius:6px;padding:14px 14px 0;box-shadow:inset 0 0 0 3px #150d38}
+.cab .bezel{background:#0a0618;border-radius:10px;padding:10px;box-shadow:inset 0 0 0 3px #000,0 0 0 3px #5a48a6}
+.crt{position:relative;aspect-ratio:4/3;border-radius:14px/18px;overflow:hidden;background:radial-gradient(ellipse at 50% 45%,#1c2a4a,#05070f 80%);box-shadow:inset 0 0 22px rgba(0,0,0,.9)}
+.crt::after{content:"";position:absolute;inset:0;background:repeating-linear-gradient(rgba(0,0,0,.28) 0 1px,transparent 1px 3px);pointer-events:none}
+.crt .att{position:absolute;inset:0;display:grid;place-items:center;align-content:center;gap:8px;font:400 8px/1.4 var(--f);color:var(--c);text-shadow:0 0 6px var(--c);padding:6px}
+.crt .att .big{font-size:11px;color:#fff}
+.crt .att .blink{animation:bl 1s steps(1) infinite}
+@keyframes bl{50%{opacity:0}}
+.crt .sprite{position:absolute;bottom:10px;left:-20px;width:12px;height:12px;background:var(--yel);border-radius:50%;clip-path:polygon(0 0,100% 0,100% 30%,50% 50%,100% 70%,100% 100%,0 100%);animation:run 4s linear infinite}
+@keyframes run{to{left:110%}}
+.cab .panel{height:52px;margin:10px -6px 0;background:linear-gradient(#5a48a6,#3e2f8f);border-radius:8px 8px 0 0;position:relative;box-shadow:0 -3px 0 #7a68c6 inset}
+.cab .panel .stick{position:absolute;left:30px;top:10px;width:8px;height:22px;background:#222;border-radius:3px}
+.cab .panel .stick::before{content:"";position:absolute;left:-6px;top:-10px;width:20px;height:20px;border-radius:50%;background:#ff3a44;box-shadow:inset -3px -3px 0 rgba(0,0,0,.25)}
+.cab .panel .btns{position:absolute;right:22px;top:16px;display:flex;gap:7px}
+.cab .panel .btns i{width:14px;height:14px;border-radius:50%;background:var(--c);box-shadow:inset -2px -2px 0 rgba(0,0,0,.3),0 0 8px var(--c)}
+.cab .panel .btns i:nth-child(2){background:var(--yel)}.cab .panel .btns i:nth-child(3){background:var(--cyan)}
+.cab .base{height:110px;margin:0 4px;background:linear-gradient(90deg,#241a5c,#33267d 20%,#33267d 80%,#241a5c);display:grid;place-items:center;box-shadow:inset 0 0 0 3px #150d38}
+.coin{width:44px;height:58px;border-radius:6px;background:#140d33;box-shadow:inset 0 0 0 2px #5a48a6;display:grid;place-items:center;align-content:center;gap:6px}
+.coin i{display:block;width:4px;height:18px;background:#000;box-shadow:0 0 0 2px var(--yel)}
+.coin span{font:400 5px/1 var(--f);color:var(--yel)}
+.cab .feet{height:8px;margin:0 2px;background:#0b0720;border-radius:0 0 4px 4px}
+.cab .lbl{display:block;font:400 18px/1 "VT323",monospace;color:#cfc7ff;margin-top:10px;letter-spacing:.06em}
+/* playing */
+#play{position:fixed;inset:0;z-index:10;display:none;flex-direction:column;align-items:center;justify-content:center;gap:12px;background:rgba(5,3,15,.94);padding:12px}
+#play.on{display:flex}
+#play .scr{position:relative;width:min(1100px,96vw);aspect-ratio:4/3;max-height:calc(100vh - 90px);border-radius:22px/26px;overflow:hidden;background:#000;box-shadow:0 0 0 14px #1d1546,0 0 0 18px var(--pc,#ff8fe0),0 0 60px var(--pc,#ff8fe0)}
+#play iframe{width:100%;height:100%;border:0;display:block;background:#000}
+#play .soon{position:absolute;inset:0;display:grid;place-items:center;align-content:center;gap:18px;text-align:center;font:400 14px/1.6 var(--f);color:var(--pc,#ff8fe0);text-shadow:0 0 10px var(--pc,#ff8fe0);background:radial-gradient(ellipse at 50% 45%,#1c2a4a,#05070f 80%)}
+#play .soon::after{content:"";position:absolute;inset:0;background:repeating-linear-gradient(rgba(0,0,0,.28) 0 1px,transparent 1px 3px);pointer-events:none}
+#play .bar{display:flex;gap:10px;flex-wrap:wrap;justify-content:center}
+.pb{font:400 10px/1 var(--f);color:var(--ink);background:var(--yel);border:0;border-radius:9px;padding:12px 14px 10px;cursor:pointer;box-shadow:0 3px 0 #a07a1a}
+.pb.alt{background:#2b1f6b;color:#fff;box-shadow:0 0 0 2px #8f86d4}
+@media (max-width:700px){header{padding-top:70px}.top,.coins{position:absolute}}
+@media (max-width:480px){.cab{width:150px}.cab .base{height:80px}.crt .att{font-size:6px}.crt .att .big{font-size:8px}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important}}
+</style>
+</head>
+<body>
+<div class="top"><a class="exit" id="exit" href="https://lilacloveof.wixsite.com/lilac-love-merch-sto" target="_top">◀ BACK TO STORE</a></div>
+<div class="coins" aria-live="polite">CREDITS <span id="cr">00</span></div>
+<header>
+  <div class="marq"><h1>LILAC ARCADE</h1><div class="bulbs" id="bulbs" aria-hidden="true"></div></div>
+  <p class="sub">PICK A CABINET · PRESS START</p>
+</header>
+<main class="floor" id="floor"></main>
+
+<div id="play" role="dialog" aria-modal="true" aria-label="Game">
+  <div class="scr" id="scr"></div>
+  <div class="bar"><button class="pb alt" id="back">◀ BACK TO ARCADE</button><button class="pb" id="full">FULL SCREEN</button><a class="exit" href="https://lilacloveof.wixsite.com/lilac-love-merch-sto" target="_top">EXIT TO STORE</a></div>
+</div>
+
+<script>
+/* ===== add games here ===== */
+const GAMES = [
+  { title: "COMING SOON", by: "", url: "", color: "#ff8fe0" },
+  { title: "COMING SOON", by: "", url: "", color: "#7ef7ff" },
+  { title: "COMING SOON", by: "", url: "", color: "#ffe27a" },
+  { title: "COMING SOON", by: "", url: "", color: "#8dff9a" },
+  { title: "COMING SOON", by: "", url: "", color: "#b59bff" },
+  { title: "COMING SOON", by: "", url: "", color: "#ff8a5c" }
+];
+
+const $ = id => document.getElementById(id);
+/* marquee bulbs */
+(() => { const b = $("bulbs"), n = 28; for (let i = 0; i < n; i++) { const e = document.createElement("i"), u = i / n; let x, y; if (u < .3) { x = u / .3 * 100; y = 0; } else if (u < .5) { x = 100; y = (u - .3) / .2 * 100; } else if (u < .8) { x = 100 - (u - .5) / .3 * 100; y = 100; } else { x = 0; y = 100 - (u - .8) / .2 * 100; } e.style.left = `calc(${x}% - 4px)`; e.style.top = `calc(${y}% - 4px)`; b.appendChild(e); } })();
+let credits = 0; const setCr = () => $("cr").textContent = String(credits).padStart(2, "0");
+GAMES.forEach((g, i) => {
+  const c = document.createElement("button"); c.className = "cab"; c.style.setProperty("--c", g.color);
+  c.setAttribute("aria-label", g.url ? "Play " + g.title : "Cabinet " + (i + 1) + ", coming soon");
+  c.innerHTML = `<div class="head"><b>${g.url ? g.title : "CABINET " + (i + 1)}</b></div>
+    <div class="body"><div class="bezel"><div class="crt"><div class="att">${g.url ? `<span class="big">${g.title}</span><span class="blink">PRESS START</span>` : `<span class="big">COMING</span><span class="big">SOON</span><span class="blink">INSERT COIN</span>`}</div><div class="sprite" style="animation-delay:${-i * .7}s"></div></div></div>
+    <div class="panel"><div class="stick"></div><div class="btns"><i></i><i></i><i></i></div></div></div>
+    <div class="base"><div class="coin"><i></i><span>25¢</span></div></div><div class="feet"></div>
+    <span class="lbl">${g.url ? (g.by ? "BY " + g.by.toUpperCase() : "PLAY") : "GAME ON THE WAY"}</span>`;
+  c.onclick = () => open(g);
+  $("floor").appendChild(c);
+});
+function open(g) {
+  credits++; setCr();
+  const s = $("scr"); s.style.setProperty("--pc", g.color); $("play").style.setProperty("--pc", g.color);
+  s.innerHTML = g.url ? `<iframe src="${g.url}" allow="autoplay; fullscreen; gamepad" title="${g.title}"></iframe>`
+    : `<div class="soon"><div>COMING SOON</div><div style="font-size:9px;color:#fff">A NEW GAME IS BEING<br>WIRED INTO THIS CABINET</div><div class="blink" style="animation:bl 1s steps(1) infinite">INSERT COIN</div></div>`;
+  $("play").classList.add("on"); $("back").focus();
+}
+function close() { $("play").classList.remove("on"); $("scr").innerHTML = ""; }
+$("back").onclick = close;
+addEventListener("keydown", e => { if (e.key === "Escape") close(); });
+$("full").onclick = () => { const s = $("scr"); (s.requestFullscreen || s.webkitRequestFullscreen || (() => {})).call(s); };
+</script>
+</body>
+</html>
