@@ -436,10 +436,10 @@ function layout() {
   towers(); drawSoil(); buildRow(); fireLayout(); carsLayout(); ufoLayout(); alignTags();
 }
 /* the two towers are drawn each frame (not baked into the skyline) so they can dodge the pink plane:
-   every few minutes (first at 45 s) a pink plane heads for them; they bend away from each other, the plane
+   every few minutes (first right as the page loads) a pink plane heads for them; they bend away from each other, the plane
    flies through the gap (in front of the antenna tower, behind the other one), then they snap back.
    ?plane=1 starts it after 2 s. */
-let TW = [], plane = null, nextPlane = 45;
+let TW = [], plane = null, nextPlane = 2.5;
 function towers() {
   const phone = W <= 700, tw = W * (phone ? .12 : .072), gap = W * (phone ? .035 : .02), x1 = W * (phone ? .66 : .76), x2 = x1 + tw + gap;
   const tops = [HS * (phone ? .66 : .56), HS * (phone ? .7 : .6)], base = HS + 160;
