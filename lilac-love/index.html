@@ -778,7 +778,8 @@ $("#socials").href = CONFIG.socialsUrl;
      the reference recording). Every frame has the same brightness, so the texture moves but nothing flashes.
      Completely still under reduced motion. */
   const pf = document.querySelectorAll("#paper img"); let pi = [...pf].findIndex(i => i.classList.contains("on"));
-  if (!matchMedia("(prefers-reduced-motion: reduce)").matches) setInterval(() => { pf[pi].classList.remove("on"); pi = (pi + 1) % pf.length; pf[pi].classList.add("on"); }, 233);
+  /* frame picked from the clock, so it stays in step with the flames in the section above */
+  if (!matchMedia("(prefers-reduced-motion: reduce)").matches) setInterval(() => { const n = Math.floor(Date.now() / 233) % pf.length; if (n !== pi) { pf[pi].classList.remove("on"); pi = n; pf[pi].classList.add("on"); } }, 40);
 }
 
 const SZ = ["S","M","L","XL","2XL"];
