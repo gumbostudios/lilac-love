@@ -24,6 +24,9 @@ body{display:grid;place-items:center}
 .pill span{white-space:nowrap}
 .pill i{font-style:normal;font-size:22px;line-height:1;margin-top:-3px;transition:transform .15s}
 .pill:hover i{transform:translateX(3px)}
+/* centre the pill in the gap between the Add to Cart row and the Reviews section */
+.pill{position:relative;top:26px}
+@media (max-width:399px){.pill{top:-18px}}
 @media (max-width:360px){.pill{font-size:14px;min-height:50px;padding:3px 24px 0 18px}}
 </style>
 </head>
