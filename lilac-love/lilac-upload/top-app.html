@@ -93,6 +93,7 @@ canvas{display:block}
   background:linear-gradient(to top,rgba(29,21,70,.92) 0%,rgba(36,27,82,.72) 30%,rgba(42,31,85,.38) 62%,rgba(42,31,85,0) 100%)}
 #ants{position:absolute;left:0;width:100%;top:calc(var(--sky) + var(--street) - 40px);height:200px;pointer-events:none;z-index:4}
 #fire{position:absolute;left:0;width:100%;bottom:0;height:calc(var(--fire) + 150px);filter:saturate(.7) brightness(1.02)}
+.lowgpu #fire{filter:none}
 @media (prefers-reduced-motion:reduce){.bld,.bld::before,.neon,.blink,.scr,.bulb,.win,.open,.tag{animation:none!important}}
 </style>
 </head>
@@ -375,6 +376,13 @@ function buildRow() {
 }
 
 /* ---------- sky, clouds, moon and skyline (canvas) ---------- */
+/* when the browser has no graphics acceleration (Chrome with it switched off draws everything on the CPU),
+   run the animation at 30 frames a second, at normal (not retina) sharpness, and drop the colour filter on the flames */
+const LOWGPU = (() => { try { const c = document.createElement("canvas"), gl = c.getContext("webgl") || c.getContext("experimental-webgl"); if (!gl) return true;
+  const d = gl.getExtension("WEBGL_debug_renderer_info"), r = d ? String(gl.getParameter(d.UNMASKED_RENDERER_WEBGL)) : "";
+  const lose = gl.getExtension("WEBGL_lose_context"); if (lose) lose.loseContext(); return /swiftshader|llvmpipe|software|basic render/i.test(r); } catch (e) { return true; } })()
+  || /[?&]lowgpu=1/.test(location.search);
+if (LOWGPU) document.documentElement.classList.add("lowgpu");
 const bg = $("bg"), bx = bg.getContext("2d"), logo = $("logo"), bgMid = $("bgMid"), skyMx = bgMid.getContext("2d"), bgFront = $("bgFront"), skyFx = bgFront.getContext("2d");
 let skyFar, W = 0, HS = 0, HT = 0, DPR = 1, skyG, starList = [], sparkles = [], layers = [], skyline, wins = [], moonC, moonR = 0;
 function cloudSprite(w, h, base, hi, sh) {
@@ -402,7 +410,7 @@ function layout() {
     const dSky = Math.min(sky - 380, d * .55), dSoil = Math.min(soil - 260, d * .3), dFire = Math.min(fire - 70, d - dSky - dSoil);
     ds.setProperty("--sky", sky - dSky + "px"); ds.setProperty("--soil", soil - dSoil + "px"); ds.setProperty("--fire", fire - Math.max(0, dFire) + "px");
   }
-  DPR = Math.min(devicePixelRatio || 1, 1.5);
+  DPR = LOWGPU ? 1 : Math.min(devicePixelRatio || 1, 1.5);
   W = innerWidth; HS = cssPx("--sky"); HT = HS + cssPx("--street");
   for (const c of [bg, bgMid, bgFront]) { c.width = Math.round(W * DPR); c.height = Math.round(HT * DPR); }
   seed = 3;
@@ -1289,7 +1297,9 @@ function drawFront(g, dt) {
 let vis = { bg: true, fire: true, cars: true }, raf = 0, lastMs = 0;
 const io = new IntersectionObserver(es => { for (const e of es) vis[e.target.id] = e.isIntersecting; kick(); });
 function frame(ms) {
-  raf = 0; const t = ms / 1000, dt = Math.min(.05, (ms - (lastMs || ms)) / 1000); lastMs = ms;
+  raf = 0;
+  if (LOWGPU && lastMs && ms - lastMs < 30) { raf = requestAnimationFrame(frame); return; }   /* 30 fps without graphics acceleration */
+  const t = ms / 1000, dt = Math.min(.05, (ms - (lastMs || ms)) / 1000); lastMs = ms;
   if (vis.bg) drawBg(t);
   if (vis.cars && !RM) { drawCars(t, dt); drawScene(t, dt); drawUfo(t, dt); drawAnts(t, dt); }
   if (vis.fire) drawFire(t);
