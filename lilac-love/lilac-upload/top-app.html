@@ -17,7 +17,9 @@
 html,body{margin:0;background:#b22228;overflow:hidden}
 body{position:relative;height:calc(var(--sky) + var(--street) + var(--soil) + var(--fire));font-family:"Press Start 2P",monospace}
 canvas{display:block}
-#bg{position:absolute;left:0;top:0;width:100%;height:calc(var(--sky) + var(--street))}
+#bg,#bgFar,#bgMid,#bgNear,#bgFront{position:absolute;left:0;top:0;width:100%;height:calc(var(--sky) + var(--street));pointer-events:none}
+/* the sky is a stack of layers so only the moving parts are repainted each frame: the gradient is plain CSS, the two skylines are drawn once */
+#bg{background:linear-gradient(#8e98ee 0%,#a3abf4 32%,#bbb6f6 55%,#cdb8f3 72%,#a59cec 100%)}
 #logo{position:absolute;left:50%;top:0;width:var(--lw,330px);transform:translate(-50%,-50%);pointer-events:none;
   filter:drop-shadow(0 0 10px rgba(255,248,205,.75)) drop-shadow(0 0 34px rgba(255,236,170,.45));will-change:transform}
 #logo svg{display:block;width:100%;height:auto;overflow:visible}
@@ -95,7 +97,7 @@ canvas{display:block}
 </style>
 </head>
 <body>
-<canvas id="bg" aria-hidden="true"></canvas>
+<canvas id="bg" aria-hidden="true"></canvas><canvas id="bgFar" aria-hidden="true"></canvas><canvas id="bgMid" aria-hidden="true"></canvas><canvas id="bgNear" aria-hidden="true"></canvas><canvas id="bgFront" aria-hidden="true"></canvas>
 <div id="logo" role="img" aria-label="Lilac">
   <svg viewBox="0 0 276 248"><path fill="#fff7c6" fill-rule="evenodd" d="M200.2,122.0 L194.3,127.0 L193.5,128.8 L192.8,132.2 L193.3,136.2 L193.2,148.5 L191.8,152.3 L193.0,154.2 L195.3,156.0 L197.8,160.7 L202.2,163.8 L205.7,165.3 L208.3,165.7 L210.2,165.0 L211.7,162.8 L212.3,160.0 L215.0,156.7 L215.0,155.2 L211.2,152.0 L206.2,146.3 L205.3,142.3 L205.3,125.7 L203.5,122.5ZM189.8,88.3 L187.7,88.3 L185.0,89.8 L182.8,92.5 L182.3,94.0 L177.7,98.2 L174.7,99.0 L170.5,101.2 L162.3,102.5 L161.2,103.7 L161.3,149.5 L163.5,155.5 L167.3,160.3 L167.7,161.7 L170.3,163.8 L174.3,165.2 L175.5,164.8 L177.5,162.7 L182.2,156.0 L182.0,154.7 L177.7,150.5 L174.3,143.2 L174.2,107.7 L175.0,105.2 L178.2,101.2 L182.0,100.7 L186.7,103.0 L189.3,106.3 L190.8,109.3 L192.0,110.5 L193.5,110.8 L196.7,108.5 L196.8,106.8 L198.7,103.0 L198.8,98.3 L198.2,96.2 L192.0,89.3ZM82.3,85.3 L79.3,87.5 L75.8,94.2 L76.2,96.0 L77.8,98.5 L79.2,108.8 L78.7,134.3 L79.5,145.0 L78.7,152.2 L80.5,156.0 L84.7,159.0 L86.8,162.7 L89.5,163.7 L90.8,163.0 L94.3,156.7 L94.0,154.2 L92.8,152.8 L91.5,149.2 L91.5,131.7 L92.2,125.2 L92.3,111.3 L91.7,108.3 L91.8,100.8 L94.0,92.8 L93.7,91.7 L90.7,89.0 L88.3,88.2 L84.3,85.5ZM261.8,84.3 L260.0,85.8 L256.7,89.8 L255.5,92.2 L252.8,94.8 L248.5,95.3 L243.5,97.8 L238.7,98.3 L235.7,99.7 L235.2,101.5 L235.3,150.3 L237.7,155.8 L239.3,157.8 L241.0,161.8 L242.5,163.3 L246.5,165.3 L251.5,165.3 L254.2,166.8 L257.7,166.3 L263.0,160.5 L263.8,158.7 L263.3,157.8 L260.2,157.7 L254.0,155.3 L252.2,153.8 L249.3,149.3 L247.5,141.5 L247.0,134.2 L247.5,112.7 L246.8,103.7 L247.8,100.8 L250.0,98.2 L253.0,96.8 L256.5,96.8 L258.7,98.0 L264.0,103.2 L265.3,106.3 L268.0,107.0 L269.7,105.8 L272.8,101.3 L273.5,99.0 L273.2,96.2 L267.2,86.2 L265.0,84.7ZM83.2,46.2 L79.5,47.3 L77.5,49.3 L76.5,51.5 L76.2,56.5 L78.3,60.3 L79.0,59.7 L79.0,55.0 L80.0,52.0 L81.5,50.2 L82.2,48.2 L83.5,47.2ZM4.7,38.7 L3.7,39.2 L2.0,41.7 L3.5,45.2 L3.8,107.0 L3.2,124.3 L3.8,131.2 L3.8,156.8 L8.5,162.7 L11.0,163.7 L12.0,163.7 L14.2,162.3 L17.5,162.0 L36.5,162.0 L41.7,163.2 L43.7,162.8 L45.0,162.0 L46.2,159.0 L44.0,155.8 L40.8,153.0 L38.5,152.2 L16.2,152.0 L14.7,150.7 L12.8,147.3 L11.8,140.2 L11.8,134.3 L13.0,125.2 L13.0,117.7 L11.8,102.3 L12.5,47.7 L10.5,42.5 L6.7,38.8ZM125.3,2.0 L122.8,3.0 L120.5,5.5 L118.2,9.3 L120.3,14.8 L120.8,28.5 L120.7,163.0 L119.8,177.3 L117.8,180.3 L114.3,181.0 L93.8,180.8 L92.0,180.3 L84.3,180.7 L80.0,180.0 L75.8,178.2 L73.3,178.0 L70.7,179.2 L66.7,182.7 L65.8,184.2 L66.5,186.7 L71.2,190.2 L77.7,196.8 L82.5,197.8 L91.3,197.0 L95.3,197.7 L103.2,197.7 L112.8,196.8 L117.8,198.8 L119.5,200.5 L120.3,202.7 L120.3,221.2 L119.5,225.5 L117.0,229.2 L117.5,230.7 L119.3,232.8 L120.5,236.7 L120.3,244.8 L121.0,245.5 L122.7,245.2 L128.8,237.5 L131.2,236.3 L135.0,233.2 L139.8,228.2 L139.2,225.3 L137.5,223.0 L137.2,218.8 L137.7,214.7 L137.2,213.7 L137.0,209.5 L137.7,202.2 L139.8,199.0 L143.2,197.5 L177.2,197.2 L178.5,197.8 L185.8,198.5 L189.8,196.8 L193.0,193.3 L191.7,189.7 L185.2,184.8 L182.0,180.8 L179.7,179.2 L177.5,178.8 L173.5,180.2 L169.2,180.5 L148.0,180.3 L140.2,178.5 L138.8,177.8 L137.8,176.3 L137.3,167.7 L137.8,166.0 L137.8,151.0 L137.3,150.2 L137.7,113.7 L137.0,62.7 L137.2,18.8 L138.2,14.7 L137.7,13.0 L130.5,5.5Z"/></svg>
 </div>
@@ -373,7 +375,7 @@ function buildRow() {
 }
 
 /* ---------- sky, clouds, moon and skyline (canvas) ---------- */
-const bg = $("bg"), bx = bg.getContext("2d"), logo = $("logo");
+const bg = $("bg"), bx = bg.getContext("2d"), logo = $("logo"), bgMid = $("bgMid"), skyMx = bgMid.getContext("2d"), bgFront = $("bgFront"), skyFx = bgFront.getContext("2d");
 let skyFar, W = 0, HS = 0, HT = 0, DPR = 1, skyG, starList = [], sparkles = [], layers = [], skyline, wins = [], moonC, moonR = 0;
 function cloudSprite(w, h, base, hi, sh) {
   /* puffy cumulus: a soft rounded base with big round puffs on top, lit from above */
@@ -402,7 +404,7 @@ function layout() {
   }
   DPR = Math.min(devicePixelRatio || 1, 1.5);
   W = innerWidth; HS = cssPx("--sky"); HT = HS + cssPx("--street");
-  bg.width = Math.round(W * DPR); bg.height = Math.round(HT * DPR);
+  for (const c of [bg, bgMid, bgFront]) { c.width = Math.round(W * DPR); c.height = Math.round(HT * DPR); }
   seed = 3;
   /* sky gradient */
   skyG = bx.createLinearGradient(0, 0, 0, HT);
@@ -427,7 +429,7 @@ function layout() {
     lay(Math.ceil(W / 240), 280 * sc, 540 * sc, HS * .86, HS * 1.0, 13, ["#c9c1f7", "#e0dafd", "rgba(160,150,230,.5)"], .85)
   ];
   /* skyline, drawn once; lit windows flicker by redrawing a few at a time */
-  skyline = document.createElement("canvas"); skyline.width = W; skyline.height = HT; wins = [];
+  skyline = $("bgFar"); skyline.width = W; skyline.height = HT; wins = [];
   let rowCtx = skyline.getContext("2d");
   const row = (base, hmin, hmax, wmin, wmax, col, wcol, lit, alpha) => {
     let x = -20;
@@ -447,13 +449,14 @@ function layout() {
     s.globalAlpha = 1;
   };
   row(HS - 10, 70, 210, 46, 110, "#b1b0f2", ["#e9e3ff", "#f6d9f7"], .35, .9);
-  skyFar = skyline; skyline = document.createElement("canvas"); skyline.width = W; skyline.height = HT;
+  skyFar = skyline; skyline = $("bgNear"); skyline.width = W; skyline.height = HT;
   const s2 = skyline.getContext("2d"); rowCtx = s2;
   row(HS + 70, 80, 200, 60, 140, "#7d80cf", ["#ffe8c2", "#f7cdf6", "#fff4d6"], .45, 1);
   row(HS + 170, 110, 280, 70, 160, "#6a6cbe", ["#ffe2b0", "#ffd2f2"], .5, 1);
   /* fog between rows */
   const s = rowCtx; const fog = s.createLinearGradient(0, HS - 140, 0, HS + 200); fog.addColorStop(0, "rgba(220,205,250,0)"); fog.addColorStop(.45, "rgba(220,205,250,.3)"); fog.addColorStop(1, "rgba(220,205,250,0)");
   s.fillStyle = fog; s.fillRect(0, HS - 140, W, 340);
+  logo.style.top = (HS * .44 + moonR * .1) + "px"; logo.style.left = (W / 2 + moonR * .08) + "px";   /* set once per resize, not every frame */
   towers(); drawSoil(); buildRow(); fireLayout(); carsLayout(); ufoLayout(); alignTags(); sceneLayout(); antsLayout();
 }
 /* the two towers are drawn each frame (not baked into the skyline) so they can dodge the pink plane:
@@ -541,28 +544,28 @@ const shade = c => c === "#b1b0f2" ? "#a2a1e8" : c === "#7d80cf" ? "#6f72c2" : c
 function sparkle(g, x, y, r) { g.beginPath(); g.moveTo(x, y - r); g.quadraticCurveTo(x, y, x + r * .8, y); g.quadraticCurveTo(x, y, x, y + r); g.quadraticCurveTo(x, y, x - r * .8, y); g.quadraticCurveTo(x, y, x, y - r); g.fill(); }
 let lastWin = 0;
 function drawBg(t) {
-  const g = bx; g.setTransform(DPR, 0, 0, DPR, 0, 0);
-  g.fillStyle = skyG; g.fillRect(0, 0, W, HT);
+  const dt = Math.min(.05, t - (drawBg.t || t)); drawBg.t = t;
+  const cl = (g, L) => { for (const c of L) { const w = c.c.width; c.x += c.v * dt; if (c.x > W + 40) c.x = -w - R(0, 200); g.globalAlpha = c.a; g.drawImage(c.c, c.x - c.c.off, c.y - c.c.off); } g.globalAlpha = 1; };
+  /* back layer (behind the far skyline): stars, sparkles, high clouds, the moon */
+  const g = bx; g.setTransform(DPR, 0, 0, DPR, 0, 0); g.clearRect(0, 0, W, HT);
   for (const s of starList) { g.globalAlpha = .35 + .45 * (.5 + .5 * Math.sin(t * s.s + s.p)); g.fillStyle = "#fffbe8"; g.fillRect(s.x, s.y, s.r, s.r); }
   g.fillStyle = "#fff8d8";
   for (const s of sparkles) { const k = .55 + .45 * Math.sin(t * s.s + s.p); g.globalAlpha = .5 + .5 * k; sparkle(g, s.x, s.y, s.r * (.75 + .25 * k)); }
   g.globalAlpha = 1;
-  const cl = (L, dt) => { for (const c of L) { const w = c.c.width; c.x += c.v * dt; if (c.x > W + 40) c.x = -w - R(0, 200); g.globalAlpha = c.a; g.drawImage(c.c, c.x - c.c.off, c.y - c.c.off); } g.globalAlpha = 1; };
-  const dt = Math.min(.05, t - (drawBg.t || t)); drawBg.t = t;
-  cl(layers[0], dt);
+  cl(g, layers[0]);
   const cx = W / 2, cy = HS * .44 + Math.sin(t * .45) * 5;
   g.drawImage(moonC, cx - moonC.width / 2, cy - moonC.height / 2);
   /* the big four-point star by the moon's tip */
   g.fillStyle = "#fff8d8"; g.globalAlpha = .8 + .2 * Math.sin(t * 1.3); sparkle(g, cx + moonR * 1.0, cy - moonR * .55, 14 + 3 * Math.sin(t * 1.3)); g.globalAlpha = 1;
-  g.drawImage(skyFar, 0, 0, W, HT);
-  cl(layers[1], dt);
+  /* middle layer (between the two skylines): pink clouds, the two towers and the plane */
+  const m = skyMx; m.setTransform(DPR, 0, 0, DPR, 0, 0); m.clearRect(0, 0, W, HT);
+  cl(m, layers[1]);
   if (t - lastWin > 1.4) { lastWin = t; for (let i = 0; i < 1; i++) { const d = wins[Math.floor(Math.random() * wins.length)]; if (!d) break; d.on = !d.on || Math.random() < .5; drawWin(d.s, d); } }
-  drawTowers(g, t, dt);
-  g.drawImage(skyline, 0, 0, W, HT);
-  cl(layers[2], dt);
+  drawTowers(m, t, dt);
+  /* front layer (over the near skyline): low mist clouds */
+  const f = skyFx; f.setTransform(DPR, 0, 0, DPR, 0, 0); f.clearRect(0, 0, W, HT);
+  cl(f, layers[2]);
   logo.style.transform = `translate(-50%,-50%) translateY(${(Math.sin(t * .6 + 1.3) * 7).toFixed(2)}px) rotate(${(Math.sin(t * .33) * .6).toFixed(2)}deg)`;
-  logo.style.top = (HS * .44 + moonR * .1) + "px";
-  logo.style.left = (W / 2 + moonR * .08) + "px";
 }
 
 /* ---------- soil layers (drawn once) ---------- */
