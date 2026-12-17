@@ -63,9 +63,9 @@ const ITEMS=[
   ["LilacLove Hoodie","lilaclove-hoodie","b698ec_a7b92689839442fca8c7eb13247d67e4","b698ec_47030abc3804496fa64bbd5e2c3c25a8",205]
 ];
 const TEX=1024;      // texture size the photos are drawn at
-const GRID=150;      // mesh resolution across the garment
+const GRID=170;      // mesh resolution across the garment
 const PUFF=0.12;     // how far the cloth bulges out from the outline, per side (garment width = 1)
-const ROUND=0.17;    // how far in from the outline the bulge reaches full height (garment width = 1)
+const ROUND=0.2;     // how far in from the outline the bulge reaches full height (garment width = 1)
 const photo=(id)=>`https://static.wixstatic.com/media/${id}~mv2.png/v1/fit/w_${TEX},h_${TEX},q_92/${id}.png`;
 const reduce=matchMedia("(prefers-reduced-motion: reduce)").matches;
 const SPEED=reduce?0:0.42; // radians per second
@@ -83,26 +83,36 @@ function analyse(img){
   return {canvas:c,alpha:a,x0,y0,x1,y1};
 }
 
-// distance (in grid cells) from each inside point to the outline, smoothed
+// distance (in grid cells) from each grid point to the garment outline.
+// Worked out on a 4x finer grid and averaged back down, so the edge of the cloth is smooth rather than stepped.
 function depthField(info,nx,ny,px0,py0,step){
-  const N=nx*ny,inside=new Uint8Array(N),d=new Float32Array(N);
-  for(let j=0;j<ny;j++)for(let i=0;i<nx;i++){
-    const X=Math.round(px0+i*step),Y=Math.round(py0+j*step);
-    const ok=X>=0&&Y>=0&&X<TEX&&Y<TEX&&info.alpha[(Y*TEX+X)*4+3]>60;
-    inside[j*nx+i]=ok?1:0;d[j*nx+i]=ok?1e9:0;
+  const F=4,fnx=(nx-1)*F+1,fny=(ny-1)*F+1,fs=step/F,FN=fnx*fny;
+  const fin=new Uint8Array(FN),fd=new Float32Array(FN);
+  for(let J=0;J<fny;J++)for(let I=0;I<fnx;I++){
+    const X=Math.round(px0+I*fs),Y=Math.round(py0+J*fs);
+    const ok=X>=0&&Y>=0&&X<TEX&&Y<TEX&&info.alpha[(Y*TEX+X)*4+3]>110;
+    fin[J*fnx+I]=ok?1:0;fd[J*fnx+I]=ok?1e9:0;
   }
   const R2=Math.SQRT2;
-  for(let j=0;j<ny;j++)for(let i=0;i<nx;i++){const k=j*nx+i;if(!inside[k])continue;let v=d[k];
-    if(i>0)v=Math.min(v,d[k-1]+1);if(j>0)v=Math.min(v,d[k-nx]+1);
-    if(i>0&&j>0)v=Math.min(v,d[k-nx-1]+R2);if(i<nx-1&&j>0)v=Math.min(v,d[k-nx+1]+R2);d[k]=v}
-  for(let j=ny-1;j>=0;j--)for(let i=nx-1;i>=0;i--){const k=j*nx+i;if(!inside[k])continue;let v=d[k];
-    if(i<nx-1)v=Math.min(v,d[k+1]+1);if(j<ny-1)v=Math.min(v,d[k+nx]+1);
-    if(i<nx-1&&j<ny-1)v=Math.min(v,d[k+nx+1]+R2);if(i>0&&j<ny-1)v=Math.min(v,d[k+nx-1]+R2);d[k]=v}
+  for(let J=0;J<fny;J++)for(let I=0;I<fnx;I++){const k=J*fnx+I;if(!fin[k])continue;let v=fd[k];
+    if(I>0)v=Math.min(v,fd[k-1]+1);if(J>0)v=Math.min(v,fd[k-fnx]+1);
+    if(I>0&&J>0)v=Math.min(v,fd[k-fnx-1]+R2);if(I<fnx-1&&J>0)v=Math.min(v,fd[k-fnx+1]+R2);fd[k]=v}
+  for(let J=fny-1;J>=0;J--)for(let I=fnx-1;I>=0;I--){const k=J*fnx+I;if(!fin[k])continue;let v=fd[k];
+    if(I<fnx-1)v=Math.min(v,fd[k+1]+1);if(J<fny-1)v=Math.min(v,fd[k+fnx]+1);
+    if(I<fnx-1&&J<fny-1)v=Math.min(v,fd[k+fnx+1]+R2);if(I>0&&J<fny-1)v=Math.min(v,fd[k+fnx-1]+R2);fd[k]=v}
+  // the fine distance is measured to the centre of the first outside sample; take off half a sample
+  for(let k=0;k<FN;k++)if(fin[k])fd[k]=Math.max(0,fd[k]-.5);
+  const N=nx*ny,inside=new Uint8Array(N),d=new Float32Array(N),H=F>>1;
+  for(let j=0;j<ny;j++)for(let i=0;i<nx;i++){
+    const CI=i*F,CJ=j*F;let s2=0,n=0,any=0;
+    for(let b=-H;b<=H;b++)for(let a2=-H;a2<=H;a2++){const I=CI+a2,J=CJ+b;if(I<0||J<0||I>=fnx||J>=fny)continue;const k=J*fnx+I;s2+=fd[k];n++;any|=fin[k]}
+    d[j*nx+i]=s2/n/F;inside[j*nx+i]=any;
+  }
   let src=d,tmp=new Float32Array(N);
   for(let pass=0;pass<2;pass++){
-    for(let j=0;j<ny;j++)for(let i=0;i<nx;i++){const k=j*nx+i;if(!inside[k]){tmp[k]=0;continue}
-      let s=0,n=0;for(let b=-1;b<=1;b++)for(let a2=-1;a2<=1;a2++){const ii=i+a2,jj=j+b;if(ii<0||jj<0||ii>=nx||jj>=ny)continue;s+=src[jj*nx+ii];n++}
-      tmp[k]=s/n}
+    for(let j=0;j<ny;j++)for(let i=0;i<nx;i++){const k=j*nx+i;if(!inside[k]){tmp[k]=src[k];continue}
+      let s3=0,n=0;for(let b=-1;b<=1;b++)for(let a2=-1;a2<=1;a2++){const ii=i+a2,jj=j+b;if(ii<0||jj<0||ii>=nx||jj>=ny)continue;s3+=src[jj*nx+ii];n++}
+      tmp[k]=Math.min(src[k]+.35,s3/n)}
     const t=src;src=tmp;tmp=t;
   }
   return {inside,d:src};
@@ -179,7 +189,7 @@ async function build(s,it){
   ren.setPixelRatio(Math.min(devicePixelRatio||1,2));ren.outputColorSpace=THREE.SRGBColorSpace;ren.setClearColor(0x000000,0);
 
   const fit=()=>{const w=s.st.clientWidth||1,h=s.st.clientHeight||1;ren.setSize(w,h,false);cam.aspect=w/h;
-    const needH=Math.max(hgt*1.1,1.15/cam.aspect);const dist=needH/2/Math.tan(cam.fov*Math.PI/360);
+    const needH=Math.max(hgt*1.04,1.04/cam.aspect);const dist=needH/2/Math.tan(cam.fov*Math.PI/360);
     cam.position.set(0,hgt*.04,dist);cam.lookAt(0,0,0);cam.updateProjectionMatrix()};
   fit();new ResizeObserver(fit).observe(s.st);
   Object.assign(s,{scene,cam,ren,pivot,ready:true});
