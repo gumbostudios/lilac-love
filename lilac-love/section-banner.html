@@ -5,26 +5,20 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Lilac Love</title>
 <!-- Small red banner that titles a product section on the shop page.
-     Use ?t=T-Shirts&c=t-shirts  (t = title shown, c = Wix category slug for the "view all" link) -->
+     Use ?t=T-Shirts  (t = title shown). A plain straight red bar, no button. -->
 <style>
 @font-face{font-family:"Benzin";src:url("fonts/Benzin-ExtraBold.ttf") format("truetype");font-weight:800;font-display:swap}
 html,body{margin:0;height:100%;background:transparent;overflow:hidden}
-.bar{position:relative;box-sizing:border-box;height:100%;display:flex;align-items:center;justify-content:space-between;gap:16px;
-  padding:0 clamp(14px,3vw,28px);background:#b22228;color:#000;overflow:hidden;
-  clip-path:polygon(0 6%,3% 0,22% 5%,41% 1%,63% 6%,82% 0,100% 4%,100% 94%,96% 100%,74% 95%,52% 100%,31% 94%,12% 100%,0 95%)}
-.bar::before{content:"";position:absolute;inset:0;background:url("paper/p03.jpg") center/cover;mix-blend-mode:multiply;opacity:.35;pointer-events:none}
+.bar{position:relative;box-sizing:border-box;height:100%;display:flex;align-items:center;justify-content:flex-start;
+  padding:0 clamp(14px,3vw,28px);background:#b22228;color:#000;overflow:hidden}
 h2{position:relative;margin:0;font:800 clamp(18px,3.2vw,30px)/1 "Benzin",Impact,sans-serif;text-transform:uppercase;letter-spacing:.04em;white-space:nowrap}
-a{position:relative;flex:none;color:#000;font:800 clamp(10px,1.2vw,12px)/1 "Benzin",Impact,sans-serif;text-transform:uppercase;letter-spacing:.08em;
-  text-decoration:none;border:2px solid #000;border-radius:99px;padding:7px 12px 6px;transition:background .15s,color .15s}
-a:hover,a:focus-visible{background:#000;color:#b22228;outline:none}
 </style>
 </head>
 <body>
-<div class="bar"><h2 id="t">Shop</h2><a id="v" href="https://www.lilacslair.com/category/all-products" target="_top">View all &rarr;</a></div>
+<div class="bar"><h2 id="t">Shop</h2></div>
 <script>
 var q=new URLSearchParams(location.search),t=q.get("t"),c=q.get("c");
 if(t){document.getElementById("t").textContent=t;document.title="Lilac Love: "+t}
-if(c&&/^[a-z0-9-]+$/.test(c))document.getElementById("v").href="https://www.lilacslair.com/category/"+c;
 </script>
 </body>
 </html>
