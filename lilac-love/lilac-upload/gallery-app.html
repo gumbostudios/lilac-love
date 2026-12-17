@@ -97,7 +97,7 @@ input[type=color]{width:52px;height:28px;border:0;background:none;padding:0;curs
   addEventListener("unhandledrejection", function (e) { errs.push(String(e.reason && (e.reason.message || e.reason))); });
   function flat() {
     if (window.__gStarted || document.getElementById("flat")) return;
-    var art = [["dog1","Sophie 1"],["dog6","Ska Satan Satellite 1"],["dog3","Patriot 1"],["dog2","Sophie 2"],["dog4","Ska Satan Satellite 2"],["dog5","Patriot 2"],["dog7","Ska Satan Satellite &amp; Patriot"]];
+    var art = [["dog1","Upon the Ruins"],["dog6","Inner Reflections"],["dog3","Earth's Cradle"],["dog2","An Audience of Wind"],["dog4","Land Fades"],["dog5","Blinding Silence"],["dog7","Diplomatic Failure"]];
     /* which browser is this, and where does it keep the graphics setting? (sites can't open settings pages themselves,
        so the button copies the address to paste into the address bar) */
     var ua = navigator.userAgent, b;
@@ -445,13 +445,13 @@ const partBack = new THREE.Group(); partBack.position.set(0, 0, -.16); partBack.
 
 /* the dogs: three on the partition, three on the north wall */
 const DOGS = [
-  { src: "gallery/dog1.jpg", title: "Sophie 1", on: partFront, at: -3.35 },
-  { src: "gallery/dog6.jpg", title: "Ska Satan Satellite 1", on: partFront, at: 0 },
-  { src: "gallery/dog3.jpg", title: "Patriot 1", on: partFront, at: 3.35 },
-  { src: "gallery/dog2.jpg", title: "Sophie 2", on: wN, at: -5.8 },
-  { src: "gallery/dog4.jpg", title: "Ska Satan Satellite 2", on: wN, at: 0 },
-  { src: "gallery/dog5.jpg", title: "Patriot 2", on: wN, at: 5.8 },
-  { src: "gallery/dog7.jpg", title: "Ska Satan Satellite & Patriot", on: partBack, at: 0, big: true }
+  { src: "gallery/dog1.jpg", title: "Upon the Ruins", on: partFront, at: -3.35 },
+  { src: "gallery/dog6.jpg", title: "Inner Reflections", on: partFront, at: 0 },
+  { src: "gallery/dog3.jpg", title: "Earth's Cradle", on: partFront, at: 3.35 },
+  { src: "gallery/dog2.jpg", title: "An Audience of Wind", on: wN, at: -5.8 },
+  { src: "gallery/dog4.jpg", title: "Land Fades", on: wN, at: 0 },
+  { src: "gallery/dog5.jpg", title: "Blinding Silence", on: wN, at: 5.8 },
+  { src: "gallery/dog7.jpg", title: "Diplomatic Failure", on: partBack, at: 0, big: true }
 ]
 const dogLoads = DOGS.map(d => new Promise(res => loader.load(d.src, tex => {
   tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 8;
@@ -547,10 +547,24 @@ async function reportPainting(p) {
 const START = new THREE.Vector3(0, 1.62, RD / 2 + 7.5), INSIDE = new THREE.Vector3(0, 1.62, RD / 2 - 2.4);
 const pos = START.clone(); let yaw = 0, pitch = .04;
 const keys = {}; let stickV = { x: 0, y: 0 }, uiOpen = false, started = false;
-addEventListener("keydown", e => { if (uiOpen || e.target.tagName === "INPUT") return; keys[e.code] = true; if (/Arrow|Space/.test(e.code)) e.preventDefault(); });
-addEventListener("keyup", e => { keys[e.code] = false; });
+/* keys: read by position (e.code) and by letter (e.key), so WASD and the arrows work on any keyboard layout and in browsers
+   that leave e.code empty; the gallery takes keyboard focus when it starts and whenever it is clicked (inside the Wix page it is
+   an embedded frame, which only hears keys once it has focus), and held keys are let go if focus leaves */
+const KEYMAP = { w: "KeyW", a: "KeyA", s: "KeyS", d: "KeyD", arrowup: "ArrowUp", arrowdown: "ArrowDown", arrowleft: "ArrowLeft", arrowright: "ArrowRight", up: "ArrowUp", down: "ArrowDown", left: "ArrowLeft", right: "ArrowRight" };
+const keyIds = e => { const out = []; if (e.code) out.push(e.code); const k = KEYMAP[String(e.key || "").toLowerCase()]; if (k) out.push(k); return out; };
+const onKey = down => e => {
+  if (down && (uiOpen || /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName) || e.target.isContentEditable)) return;
+  const ids = keyIds(e); ids.forEach(k => keys[k] = down);
+  if (down && ids.some(k => /^(Arrow|Space|Key[WASD]$)/.test(k))) e.preventDefault();
+};
+addEventListener("keydown", onKey(true), true);
+addEventListener("keyup", onKey(false), true);
+addEventListener("blur", () => { for (const k in keys) keys[k] = false; });
+const grabFocus = () => { try { window.focus(); cv.focus({ preventScroll: true }); } catch (e) {} };
+cv.tabIndex = 0; cv.style.outline = "none";
+window.__gpos = () => [+pos.x.toFixed(3), +pos.z.toFixed(3), +yaw.toFixed(3), started];
 let drag = null;
-cv.addEventListener("pointerdown", e => { if (uiOpen) return; drag = { id: e.pointerId, x: e.clientX, y: e.clientY, sx: e.clientX, sy: e.clientY, t: performance.now() }; cv.setPointerCapture(e.pointerId); });
+cv.addEventListener("pointerdown", e => { grabFocus(); if (uiOpen) return; drag = { id: e.pointerId, x: e.clientX, y: e.clientY, sx: e.clientX, sy: e.clientY, t: performance.now() }; cv.setPointerCapture(e.pointerId); });
 cv.addEventListener("pointermove", e => {
   if (drag && drag.id === e.pointerId) { if (!started) return; const k = touch ? .0065 : .0042; yaw -= (e.clientX - drag.x) * k; pitch = Math.max(-1.1, Math.min(1.1, pitch - (e.clientY - drag.y) * k)); drag.x = e.clientX; drag.y = e.clientY; if (Math.hypot(e.clientX - drag.sx, e.clientY - drag.sy) > 6) cv.classList.add("drag"); }
   else if (!touch && started) hover(e.clientX, e.clientY);
@@ -671,7 +685,7 @@ const SOLID = [{ x: 0, z: -.4, hx: 5.1, hz: .15 }, { x: 0, z: -4.2, hx: 1.5, hz:
 const ease = t => t < 0 ? 0 : t > 1 ? 1 : t * t * (3 - 2 * t);
 let introT = -1, lt = performance.now(), bob = 0, doorOpen = 0;
 function skipIntro() { if (started) return; introT = 99; }
-function finishIntro() {
+function finishIntro() { grabFocus();
   started = true; pos.copy(INSIDE); doorOpen = 1; $("intro").classList.add("gone");
   $("help").classList.add("on"); setTimeout(() => $("help").classList.remove("on"), 7000);
 }
