@@ -17,6 +17,7 @@ body{display:grid;grid-template-columns:repeat(3,1fr);align-items:center;gap:cla
 .rot{position:absolute;inset:6% 6% 10%;transform-style:preserve-3d;will-change:transform}
 .rot img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;backface-visibility:hidden;-webkit-backface-visibility:hidden;user-select:none;-webkit-user-drag:none;pointer-events:none}
 .rot img.edge{filter:brightness(.16) saturate(.4);backface-visibility:visible;-webkit-backface-visibility:visible}
+.stage::before{content:"";position:absolute;inset:4% 2% 6%;border-radius:50%;background:radial-gradient(closest-side,rgba(255,255,255,.13),rgba(178,34,40,.07) 55%,transparent 100%);pointer-events:none}
 .shadow{position:absolute;left:50%;bottom:3%;width:62%;height:7%;transform:translateX(-50%);border-radius:50%;
   background:radial-gradient(closest-side,rgba(0,0,0,.55),transparent);pointer-events:none}
 .name{margin-top:4px;font-size:clamp(9px,1.15vw,13px);letter-spacing:.04em;text-transform:uppercase;text-align:center;line-height:1.25}
@@ -39,7 +40,7 @@ var ITEMS=[
   ["Couch Chair Sweatshirt","$40.00","couch-chair-sweatshirt","b698ec_483a6f7bc7b74f1697f4babae9083c4c","b698ec_f5d5edf97797484e84ff45f255ac9f5d",120],
   ["LilacLove Hoodie","$50.00","lilaclove-hoodie","b698ec_a7b92689839442fca8c7eb13247d67e4","b698ec_47030abc3804496fa64bbd5e2c3c25a8",240]
 ];
-var SLICES=6, DEPTH=0.045; // edge layers and cloth thickness (fraction of width)
+var SLICES=6, DEPTH=0.028; // edge layers and cloth thickness (fraction of width)
 function src(id,w){return "https://static.wixstatic.com/media/"+id+"~mv2.png/v1/fit/w_"+w+",h_"+w+",q_90/"+id+".png"}
 var W=Math.min(1100,Math.round(Math.min(screen.width,1400)*(window.devicePixelRatio||1)*0.45));
 var spinners=[];
@@ -102,7 +103,7 @@ function frame(now){
     var rad=a*Math.PI/180,c=Math.cos(rad);
     s.r.style.transform="rotateX(-4deg) rotateY("+a.toFixed(2)+"deg)";
     // soft light from the front-left: faces dim as they turn away
-    var lf=.62+.38*Math.max(0,c),lb=.62+.38*Math.max(0,-c);
+    var lf=.74+.26*Math.max(0,c),lb=.74+.26*Math.max(0,-c);
     s.f.style.filter="brightness("+lf.toFixed(3)+")";s.b.style.filter="brightness("+lb.toFixed(3)+")";
     var k=.55+.45*Math.abs(c);s.sh.style.transform="translateX(-50%) scaleX("+k.toFixed(3)+")";
   });
