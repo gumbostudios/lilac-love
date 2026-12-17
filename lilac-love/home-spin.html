@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lilac Love: featured merch</title>
+<!-- Homepage feature: three garments slowly spinning in 3D (front photo on one side, back photo on the other,
+     with a thin dark edge so they read as real cloth when they turn side-on). Drag a garment to spin it by hand.
+     Each one links to its product page. -->
+<style>
+@font-face{font-family:"Benzin";src:url("fonts/Benzin-ExtraBold.ttf") format("truetype");font-weight:800;font-display:swap}
+html,body{margin:0;height:100%;background:transparent;overflow:hidden;-webkit-tap-highlight-color:transparent}
+body{display:grid;grid-template-columns:repeat(3,1fr);align-items:center;gap:clamp(8px,2vw,32px);padding:0 clamp(8px,3vw,40px);box-sizing:border-box;font-family:"Benzin",Impact,sans-serif}
+.item{display:flex;flex-direction:column;align-items:center;text-decoration:none;color:#fff;min-width:0}
+.stage{position:relative;width:100%;aspect-ratio:1/1;max-height:78vh;perspective:1400px;cursor:grab;touch-action:pan-y}
+.stage:active{cursor:grabbing}
+.rot{position:absolute;inset:6% 6% 10%;transform-style:preserve-3d;will-change:transform}
+.rot img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;backface-visibility:hidden;-webkit-backface-visibility:hidden;user-select:none;-webkit-user-drag:none;pointer-events:none}
+.rot img.edge{filter:brightness(.16) saturate(.4);backface-visibility:visible;-webkit-backface-visibility:visible}
+.shadow{position:absolute;left:50%;bottom:3%;width:62%;height:7%;transform:translateX(-50%);border-radius:50%;
+  background:radial-gradient(closest-side,rgba(0,0,0,.55),transparent);pointer-events:none}
+.name{margin-top:4px;font-size:clamp(9px,1.15vw,13px);letter-spacing:.04em;text-transform:uppercase;text-align:center;line-height:1.25}
+.price{margin-top:6px;font-size:clamp(9px,1.05vw,12px);color:#b22228;letter-spacing:.06em}
+.item:hover .name,.item:focus-visible .name{text-decoration:underline}
+.item:focus-visible{outline:2px solid #fff;outline-offset:4px}
+@media (max-width:560px){
+  body{grid-template-columns:1fr;grid-auto-rows:1fr;align-items:stretch;padding:8px 14%;gap:6px}
+  .item{justify-content:center}
+  .stage{max-height:none;flex:1 1 auto;min-height:0;aspect-ratio:auto;width:100%}
+  .name{font-size:12px}.price{font-size:11px}
+}
+</style>
+</head>
+<body>
+<script>
+// [name, price, product page slug, front image id, back image id, start angle]
+var ITEMS=[
+  ["Do You Communicate? Oversized T-Shirt","$25.00","do-you-communicate-oversized-t-shirt","b698ec_3ca7a0d2b05544d9ba61cbb3970749c8","b698ec_62bb3824983d4f228360ab2bf7d39b36",0],
+  ["Couch Chair Sweatshirt","$40.00","couch-chair-sweatshirt","b698ec_483a6f7bc7b74f1697f4babae9083c4c","b698ec_f5d5edf97797484e84ff45f255ac9f5d",120],
+  ["LilacLove Hoodie","$50.00","lilaclove-hoodie","b698ec_a7b92689839442fca8c7eb13247d67e4","b698ec_47030abc3804496fa64bbd5e2c3c25a8",240]
+];
+var SLICES=6, DEPTH=0.045; // edge layers and cloth thickness (fraction of width)
+function src(id,w){return "https://static.wixstatic.com/media/"+id+"~mv2.png/v1/fit/w_"+w+",h_"+w+",q_90/"+id+".png"}
+var W=Math.min(1100,Math.round(Math.min(screen.width,1400)*(window.devicePixelRatio||1)*0.45));
+var spinners=[];
+ITEMS.forEach(function(it){
+  var a=document.createElement("a");a.className="item";a.href="https://www.lilacslair.com/product-page/"+it[2];a.target="_top";
+  a.setAttribute("aria-label",it[0]+", "+it[1]);
+  var st=document.createElement("div");st.className="stage";
+  var sh=document.createElement("div");sh.className="shadow";st.appendChild(sh);
+  var r=document.createElement("div");r.className="rot";st.appendChild(r);
+  var f=new Image();f.src=src(it[3],W);f.alt="";f.decoding="async";
+  var b=new Image();b.src=src(it[4],W);b.alt="";b.decoding="async";
+  for(var i=0;i<SLICES;i++){var e=new Image();e.src=f.src;e.alt="";e.className="edge";e.dataset.k=(i+.5)/SLICES-.5;r.appendChild(e)}
+  r.appendChild(f);r.appendChild(b);
+  var n=document.createElement("div");n.className="name";n.textContent=it[0];
+  var p=document.createElement("div");p.className="price";p.textContent=it[1];
+  a.appendChild(st);a.appendChild(n);a.appendChild(p);document.body.appendChild(a);
+  spinners.push({a:a,st:st,r:r,f:f,b:b,sh:sh,edges:[].slice.call(r.querySelectorAll(".edge")),ang:it[5],vel:0,drag:null,moved:false,w:0});
+});
+function layout(){
+  spinners.forEach(function(s){
+    var w=s.r.clientWidth||1;s.w=w;var d=w*DEPTH;
+    s.f.style.transform="translateZ("+(d/2)+"px)";
+    s.b.style.transform="rotateY(180deg) translateZ("+(d/2)+"px)";
+    s.edges.forEach(function(e){e.style.transform="translateZ("+(e.dataset.k*d*.96)+"px)"});
+  });
+}
+addEventListener("resize",layout);window.addEventListener("load",layout);layout();
+
+var reduce=matchMedia("(prefers-reduced-motion: reduce)").matches;
+var SPEED=reduce?0:24; // degrees per second
+var visible=true;
+try{new IntersectionObserver(function(es){visible=es[0].isIntersecting}).observe(document.body)}catch(e){}
+document.addEventListener("visibilitychange",function(){if(!document.hidden)last=performance.now()});
+
+// drag to spin by hand; a flick keeps spinning and eases back to the normal speed
+spinners.forEach(function(s){
+  s.st.addEventListener("pointerdown",function(ev){s.drag={x:ev.clientX,y:ev.clientY,t:performance.now(),ang:s.ang};s.moved=false;s.vel=0;s.st.setPointerCapture(ev.pointerId)});
+  s.st.addEventListener("pointermove",function(ev){
+    if(!s.drag)return;var dx=ev.clientX-s.drag.x;
+    if(Math.abs(dx)>4)s.moved=true;
+    var now=performance.now(),na=s.drag.ang+dx*0.6;
+    var dt=Math.max(1,now-(s.lastT||now));s.vel=(na-s.ang)/dt*1000;s.lastT=now;s.ang=na;
+  });
+  function up(){if(!s.drag)return;s.drag=null;s.vel=Math.max(-900,Math.min(900,s.vel))}
+  s.st.addEventListener("pointerup",up);s.st.addEventListener("pointercancel",up);
+  s.a.addEventListener("click",function(ev){if(s.moved){ev.preventDefault();s.moved=false}});
+});
+
+var last=performance.now();
+function frame(now){
+  requestAnimationFrame(frame);
+  var dt=Math.min(.05,(now-last)/1000);last=now;
+  if(!visible)return;
+  spinners.forEach(function(s){
+    if(!s.drag){
+      s.vel+= (0-s.vel)*Math.min(1,dt*2.2);
+      s.ang+= (SPEED+s.vel)*dt;
+    }
+    var a=s.ang%360;if(a<0)a+=360;
+    var rad=a*Math.PI/180,c=Math.cos(rad);
+    s.r.style.transform="rotateX(-4deg) rotateY("+a.toFixed(2)+"deg)";
+    // soft light from the front-left: faces dim as they turn away
+    var lf=.62+.38*Math.max(0,c),lb=.62+.38*Math.max(0,-c);
+    s.f.style.filter="brightness("+lf.toFixed(3)+")";s.b.style.filter="brightness("+lb.toFixed(3)+")";
+    var k=.55+.45*Math.abs(c);s.sh.style.transform="translateX(-50%) scaleX("+k.toFixed(3)+")";
+  });
+}
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>
