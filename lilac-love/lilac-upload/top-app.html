@@ -91,7 +91,7 @@ canvas{display:block}
 /* the arcade's dark purple rising up behind the front buildings, so they stand out from the skyline */
 #backglow{position:absolute;left:0;right:0;bottom:var(--road);height:78%;pointer-events:none;z-index:1;
   background:linear-gradient(to top,rgba(29,21,70,.92) 0%,rgba(36,27,82,.72) 30%,rgba(42,31,85,.38) 62%,rgba(42,31,85,0) 100%)}
-#ants{position:absolute;left:0;width:100%;top:calc(var(--sky) + var(--street) - 40px);height:200px;pointer-events:none;z-index:4}
+#ants{position:absolute;left:0;width:100%;top:calc(var(--sky) + var(--street));height:var(--soil);pointer-events:none;z-index:4}
 #fire{position:absolute;left:0;width:100%;bottom:0;height:calc(var(--fire) + 150px);filter:saturate(.7) brightness(1.02)}
 @media (prefers-reduced-motion:reduce){.bld,.bld::before,.neon,.blink,.scr,.bulb,.win,.open,.tag{animation:none!important}}
 </style>
@@ -699,6 +699,8 @@ function drawSoil() {
   }
   for (let i = 0; i < lw / 18; i++) chunk(R(0, lw), R(11, 19), Math.round(R(3, 6)), 1, 2, R(-.5, .5));
   pixelFossils(g, lw, lh, e1, e2, ph, fTop);
+  /* the ants fade out before the dinosaur fossils: just above the darker stone where the triceratops skull starts */
+  antStop = Math.max(60, Math.round(lh * f2 * .55 - 4) * P);
   const o = sx; o.setTransform(DPR, 0, 0, DPR, 0, 0); o.imageSmoothingEnabled = false; o.clearRect(0, 0, W, H); o.drawImage(c, 0, 0, lw * P, lh * P);
 }
 /* 8-bit fossils: dog bones, a triceratops skull and an ammonite in the stone, a T. rex in the bedrock */
@@ -1036,42 +1038,56 @@ function drawUfo(now, dt) {
 }
 
 
-/* ---------- tiny ants: a few march along the bottom of the road, then dig down into the dirt and vanish ---------- */
+/* ---------- ants: every so often a line of pixel ants comes out of a crack under the road and files down through the stone
+   on a winding path, fading out before they reach the dinosaur fossils. ?ants=1 starts a line after 1 s. ---------- */
 const antC = $("ants"), ax2 = antC.getContext("2d");
-let AW = 0, antPaths = [], nextAnts = new URLSearchParams(location.search).get("ants") ? 1 : 6;
-function antsLayout() { AW = innerWidth; antC.width = AW; antC.height = 200; antPaths = []; }
-function drawAnt(g, x, y, ang, f, a) {
-  g.save(); g.globalAlpha = a; g.translate(Math.round(x), Math.round(y)); g.rotate(ang); g.fillStyle = "#16101c";
-  g.fillRect(-4, -1, 3, 2); g.fillRect(-1, -1, 2, 1.5); g.fillRect(1, -1.2, 2, 2);
-  g.fillRect(3, -1.6, 1, .8); g.fillRect(3.6, -2.4, .8, .8);
-  const s = f ? 1 : -1; g.fillRect(-3, 1, .8, 1.4 * (f ? 1 : .6)); g.fillRect(-.8, 1, .8, 1.4 * (f ? .6 : 1)); g.fillRect(1.2, 1, .8, 1.4 * (f ? 1 : .6));
-  g.fillRect(-3, -2.2 + (s > 0 ? .4 : 0), .8, 1); g.fillRect(-.8, -2.2 + (s > 0 ? 0 : .4), .8, 1); g.fillRect(1.2, -2.4, .8, 1);
-  g.restore();
-}
+let AW = 0, AH = 0, antStop = 120, antLines = [], nextAnts = new URLSearchParams(location.search).get("ants") ? 1 : 6;
+/* the ant, seen from above and facing right, drawn once in two walking poses on a tiny canvas */
+const ANTF = [0, 1].map(f => {
+  const c = document.createElement("canvas"); c.width = 15; c.height = 11; const g = c.getContext("2d");
+  const px = (x, y, col) => { g.fillStyle = col; g.fillRect(x, y, 1, 1); };
+  const LEG = "#1f110a", BODY = "#3d2216", MID = "#55301f", HI = "#8a5a3a";
+  /* legs: three a side from the middle segment, the pairs swapping forward and back each step */
+  const o = f ? 1 : -1;
+  for (const [x, d] of [[5, o], [7, -o], [9, o]]) {
+    px(x, 4, LEG); px(x + d, 3, LEG); px(x + d * 2, 2, LEG); px(x + d * 2, 1, LEG);
+    px(x, 6, LEG); px(x - d, 7, LEG); px(x - d * 2, 8, LEG); px(x - d * 2, 9, LEG);
+  }
+  /* abdomen, waist, thorax, head */
+  for (const [x, y, w, h] of [[1, 4, 4, 3], [0, 5, 6, 1], [2, 3, 2, 5]]) { g.fillStyle = BODY; g.fillRect(x, y, w, h); }
+  g.fillStyle = MID; g.fillRect(6, 5, 1, 1); g.fillRect(7, 4, 3, 3);
+  g.fillStyle = BODY; g.fillRect(10, 5, 1, 1); g.fillRect(11, 4, 2, 3);
+  px(2, 4, HI); px(3, 4, HI); px(8, 4, HI); px(12, 4, HI);
+  /* antennae */
+  px(13, 3, LEG); px(14, 2, LEG); px(13, 7, LEG); px(14, 8, LEG);
+  return c;
+});
+function antsLayout() { AW = innerWidth; AH = cssPx("--soil"); antC.width = AW; antC.height = Math.max(1, Math.round(AH)); antLines = []; }
 function drawAnts(now, dt) {
-  const g = ax2; g.clearRect(0, 0, AW, 200); if (RM) return;
+  const g = ax2; g.clearRect(0, 0, AW, AH); if (RM) return;
   if (now > nextAnts) {
-    nextAnts = now + 14 + Math.random() * 16;
-    const n = 3 + Math.floor(Math.random() * 4), dir = Math.random() < .5 ? 1 : -1;
-    antPaths.push({ x0: AW * (.08 + Math.random() * .84), dir, run: 40 + Math.random() * 90, depth: 60 + Math.random() * 80, wob: Math.random() * 6, ants: Array.from({ length: n }, (_, i) => ({ d: -i * 9, sp: 13 + Math.random() * 3 })), deep: 0, done: 0 });
+    nextAnts = now + 25 + Math.random() * 15;
+    const dir = Math.random() < .5 ? 1 : -1, x0 = AW * (dir > 0 ? .08 + Math.random() * .5 : .42 + Math.random() * .5);
+    antLines.push({ x0, dir, ph: Math.random() * 6, n: 9 + Math.floor(Math.random() * 4), s: 0, L: antStop / .85, sp: 15 + Math.random() * 4 });
   }
-  for (const p of antPaths) {
-    const xr = p.x0 + p.dir * p.run, tx = yy => xr + Math.sin((yy - 40) * .15 + p.wob) * 3;
-    /* the tunnel they leave, fading after the last ant is gone */
-    const ta = p.done ? Math.max(0, 1 - (now - p.done) / 8) : 1;
-    if (p.deep > 0) { g.fillStyle = `rgba(20,14,40,${.55 * ta})`; for (let yy = 40; yy < 40 + p.deep; yy += 2) g.fillRect(Math.round(tx(yy)) - 1, yy, 3, 2);
-      g.fillStyle = `rgba(150,140,200,${.8 * ta})`; g.fillRect(Math.round(xr) - 3, 39, 2, 1); g.fillRect(Math.round(xr) + 2, 39, 2, 1); }
-    let alive = 0;
-    for (const a of p.ants) {
-      a.d += a.sp * dt; if (a.d < 0) { alive++; continue; }
-      let x, y, ang, al = 1;
-      if (a.d < p.run) { x = p.x0 + p.dir * a.d; y = 36; ang = p.dir > 0 ? 0 : Math.PI; }
-      else { const dd = a.d - p.run; y = 36 + dd; x = tx(y); ang = Math.PI / 2 - Math.cos((y - 40) * .15 + p.wob) * .4; al = Math.max(0, 1 - dd / p.depth); p.deep = Math.max(p.deep, Math.min(p.depth * .8, dd)); }
-      if (al > 0) { alive++; drawAnt(g, x, y, ang, Math.floor(a.d / 3) % 2, al); }
+  const u = AW <= 700 ? 2 : 2.5, gap = 15 * u + 12;
+  g.imageSmoothingEnabled = false;
+  for (const A of antLines) {
+    A.s += A.sp * dt;
+    const at = s => ({ x: A.x0 + A.dir * s * .42 + Math.sin(s / 34 + A.ph) * 12, y: s * .85 });
+    /* the crack they come out of */
+    const ca = Math.min(1, A.s / 20) * Math.max(0, 1 - (A.s - (A.n * gap + A.L)) / 40);
+    if (ca > 0) { g.globalAlpha = ca; g.fillStyle = "#1f1a42"; g.fillRect(Math.round(A.x0 - 5), 0, 10, 3); g.fillRect(Math.round(A.x0 - 3), 3, 6, 2); }
+    for (let i = 0; i < A.n; i++) {
+      const s = A.s - i * gap; if (s < 0 || s > A.L) continue;
+      const p = at(s), q = at(s + 2), ang = Math.atan2(q.y - p.y, q.x - p.x);
+      const a = Math.min(1, s / 14) * Math.min(1, (A.L - s) / (A.L * .25));
+      g.save(); g.globalAlpha = a; g.translate(Math.round(p.x), Math.round(p.y)); g.rotate(ang); g.scale(u, u);
+      g.drawImage(ANTF[Math.floor((s + i * 5) / 7) % 2], -7.5, -5.5); g.restore();
     }
-    if (!alive && !p.done) p.done = now;
   }
-  antPaths = antPaths.filter(p => !p.done || now - p.done < 8);
+  g.globalAlpha = 1;
+  antLines = antLines.filter(A => A.s - (A.n - 1) * gap < A.L + 60);
 }
 
 /* ---------- the hydrant outside the gallery, and the dogs who visit it ----------
