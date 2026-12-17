@@ -4,111 +4,212 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Lilac Love: featured merch</title>
-<!-- Homepage feature: three garments slowly spinning in 3D (front photo on one side, back photo on the other,
-     with a thin dark edge so they read as real cloth when they turn side-on). Drag a garment to spin it by hand.
+<!-- Homepage feature: the three featured garments as real 3D shapes, slowly turning.
+     Each garment is built from its own product photos: the photo's outline is "inflated" into a soft 3D shell,
+     the front photo wraps the front and the back photo wraps the back, so the mockup fabric, folds and print
+     all show as it turns. Lit with a soft key light and a red rim light. Drag to spin (desktop), swipe the row (phones).
      Each one links to its product page. -->
 <style>
 @font-face{font-family:"Benzin";src:url("fonts/Benzin-ExtraBold.ttf") format("truetype");font-weight:800;font-display:swap}
 html,body{margin:0;height:100%;background:transparent;overflow:hidden;-webkit-tap-highlight-color:transparent}
-body{display:grid;grid-template-columns:repeat(3,1fr);align-items:center;gap:clamp(8px,2vw,32px);padding:0 clamp(8px,3vw,40px);box-sizing:border-box;font-family:"Benzin",Impact,sans-serif}
-.item{display:flex;flex-direction:column;align-items:center;text-decoration:none;color:#fff;min-width:0}
-.stage{position:relative;width:100%;aspect-ratio:1/1;max-height:78vh;perspective:1400px;cursor:grab;touch-action:pan-y}
+body{display:flex;flex-direction:column;font-family:"Benzin",Impact,sans-serif}
+#row{flex:1 1 auto;min-height:0;display:grid;grid-template-columns:repeat(3,1fr);gap:clamp(4px,1vw,16px);padding:0 clamp(4px,1.5vw,24px);box-sizing:border-box}
+.item{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;text-decoration:none;color:#fff;min-width:0;min-height:0}
+.stage{position:relative;width:100%;flex:1 1 auto;min-height:0;cursor:grab;touch-action:pan-y}
 .stage:active{cursor:grabbing}
-.rot{position:absolute;inset:6% 6% 10%;transform-style:preserve-3d;will-change:transform}
-.rot img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;backface-visibility:hidden;-webkit-backface-visibility:hidden;user-select:none;-webkit-user-drag:none;pointer-events:none}
-.rot img.edge{filter:brightness(.16) saturate(.4);backface-visibility:visible;-webkit-backface-visibility:visible}
-.stage::before{content:"";position:absolute;inset:4% 2% 6%;border-radius:50%;background:radial-gradient(closest-side,rgba(255,255,255,.13),rgba(178,34,40,.07) 55%,transparent 100%);pointer-events:none}
-.shadow{position:absolute;left:50%;bottom:3%;width:62%;height:7%;transform:translateX(-50%);border-radius:50%;
-  background:radial-gradient(closest-side,rgba(0,0,0,.55),transparent);pointer-events:none}
-.name{margin-top:4px;font-size:clamp(9px,1.15vw,13px);letter-spacing:.04em;text-transform:uppercase;text-align:center;line-height:1.25}
-.price{margin-top:6px;font-size:clamp(9px,1.05vw,12px);color:#b22228;letter-spacing:.06em}
-.item:hover .name,.item:focus-visible .name{text-decoration:underline}
-.item:focus-visible{outline:2px solid #fff;outline-offset:4px}
+/* red glow behind each garment */
+.stage::before{content:"";position:absolute;left:50%;top:50%;width:min(92%,92vh);aspect-ratio:1;transform:translate(-50%,-52%);border-radius:50%;
+  background:radial-gradient(closest-side,rgba(178,34,40,.55),rgba(178,34,40,.18) 55%,transparent 100%);filter:blur(6px);animation:pulse 4.8s ease-in-out infinite;pointer-events:none}
+.item:nth-child(2) .stage::before{animation-delay:-1.6s}.item:nth-child(3) .stage::before{animation-delay:-3.2s}
+@keyframes pulse{0%,100%{opacity:.75;transform:translate(-50%,-52%) scale(.94)}50%{opacity:1;transform:translate(-50%,-52%) scale(1.04)}}
+.stage canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+.stage img.fb{position:absolute;inset:8%;width:84%;height:84%;object-fit:contain}
+.shadow{position:absolute;left:50%;bottom:4%;width:46%;height:5%;transform:translateX(-50%);border-radius:50%;
+  background:radial-gradient(closest-side,rgba(0,0,0,.75),transparent);pointer-events:none}
+.name{flex:none;margin:2px 0 10px;font-size:clamp(11px,1.5vw,19px);letter-spacing:.05em;text-transform:uppercase;text-align:center;line-height:1.15;
+  text-shadow:0 2px 0 #000,0 0 18px rgba(178,34,40,.7);padding:0 6px}
+.item:hover .name,.item:focus-visible .name{color:#ff4a52}
+.item:focus-visible{outline:2px solid #fff;outline-offset:-2px}
+/* Shop all pill (same look as the homepage button); only shown on phones, under the swipe row */
+.pill{--cr:linear-gradient(160deg,#ff8a90 0%,#5a0610 9%,#000 22%,#2a2a2e 34%,#000 46%,#ff2a33 63%,#1a0003 72%,#000 84%,#ff5a62 100%);
+  display:none;align-self:center;align-items:center;justify-content:center;gap:12px;min-height:52px;margin:4px 0 14px;padding:4px 28px 0 22px;border-radius:99px;border:3px solid transparent;text-decoration:none;
+  background:radial-gradient(ellipse 80% 45% at 50% 6%,rgba(255,240,240,.55),transparent 70%) padding-box,linear-gradient(#ff3a42,#d8141d 48%,#a00a12 78%,#6a0309) padding-box,var(--cr) border-box;
+  box-shadow:0 3px 0 #000,0 6px 14px rgba(30,0,2,.5),inset 0 -2px 6px rgba(60,0,4,.45);color:#000;
+  font:800 16px/1 "Benzin",system-ui,sans-serif;text-transform:uppercase;letter-spacing:.02em;text-shadow:0 1px 0 rgba(255,150,155,.45)}
+.pill svg{width:20px;height:18px;margin-top:-2px;fill:#000;flex:none}
+.pill i{font-style:normal;font-size:21px;line-height:1;margin-top:-3px}
+.pill:focus-visible{outline:2px solid #fff;outline-offset:4px}
 @media (max-width:560px){
-  /* phones: one big garment at a time in a swipeable row, the next one peeking in */
-  body{display:flex;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;gap:0;padding:0 11%;align-items:center;scrollbar-width:none}
-  body::-webkit-scrollbar{display:none}
-  .item{flex:0 0 78%;scroll-snap-align:center}
-  .stage{max-height:none;touch-action:pan-x pan-y}
-  .name{font-size:12px}.price{font-size:11px}
+  /* phones: one big garment at a time in a swipeable row, the next one peeking in, then Shop all */
+  #row{display:flex;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;gap:0;padding:0 8%;scrollbar-width:none}
+  #row::-webkit-scrollbar{display:none}
+  .item{flex:0 0 84%;scroll-snap-align:center}
+  .stage{touch-action:pan-x pan-y}
+  .name{font-size:14px}
+  .pill{display:flex}
 }
 </style>
 </head>
 <body>
-<script>
-// [name, price, product page slug, front image id, back image id, start angle]
-var ITEMS=[
-  ["Do You Communicate? Oversized T-Shirt","$25.00","do-you-communicate-oversized-t-shirt","b698ec_3ca7a0d2b05544d9ba61cbb3970749c8","b698ec_62bb3824983d4f228360ab2bf7d39b36",0],
-  ["Couch Chair Sweatshirt","$40.00","couch-chair-sweatshirt","b698ec_483a6f7bc7b74f1697f4babae9083c4c","b698ec_f5d5edf97797484e84ff45f255ac9f5d",120],
-  ["LilacLove Hoodie","$50.00","lilaclove-hoodie","b698ec_a7b92689839442fca8c7eb13247d67e4","b698ec_47030abc3804496fa64bbd5e2c3c25a8",240]
+<div id="row"></div>
+<a class="pill" href="https://www.lilacslair.com/shop" target="_top" aria-label="Shop all Lilac Love merch"><svg viewBox="0 0 40 36" aria-hidden="true"><path d="M20 35C8 26 1 19 1 11 1 5 6 1 11 1c4 0 7 2 9 5 2-3 5-5 9-5 5 0 10 4 10 10 0 8-7 15-19 24z"/></svg><span>Shop all</span><i aria-hidden="true">&rarr;</i></a>
+<script type="module">
+import * as THREE from "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js";
+
+// [name, product page slug, front photo id, back photo id, start angle (deg)]
+const ITEMS=[
+  ["Do You Communicate? Oversized T-Shirt","do-you-communicate-oversized-t-shirt","b698ec_3ca7a0d2b05544d9ba61cbb3970749c8","b698ec_62bb3824983d4f228360ab2bf7d39b36",-35],
+  ["Couch Chair Sweatshirt","couch-chair-sweatshirt","b698ec_483a6f7bc7b74f1697f4babae9083c4c","b698ec_f5d5edf97797484e84ff45f255ac9f5d",85],
+  ["LilacLove Hoodie","lilaclove-hoodie","b698ec_a7b92689839442fca8c7eb13247d67e4","b698ec_47030abc3804496fa64bbd5e2c3c25a8",205]
 ];
-var SLICES=6, DEPTH=0.028; // edge layers and cloth thickness (fraction of width)
-function src(id,w){return "https://static.wixstatic.com/media/"+id+"~mv2.png/v1/fit/w_"+w+",h_"+w+",q_90/"+id+".png"}
-var W=Math.min(1100,Math.round(Math.min(screen.width,1400)*(window.devicePixelRatio||1)*0.45));
-var spinners=[];
-ITEMS.forEach(function(it){
-  var a=document.createElement("a");a.className="item";a.href="https://www.lilacslair.com/product-page/"+it[2];a.target="_top";
-  a.setAttribute("aria-label",it[0]+", "+it[1]);
-  var st=document.createElement("div");st.className="stage";
-  var sh=document.createElement("div");sh.className="shadow";st.appendChild(sh);
-  var r=document.createElement("div");r.className="rot";st.appendChild(r);
-  var f=new Image();f.src=src(it[3],W);f.alt="";f.decoding="async";
-  var b=new Image();b.src=src(it[4],W);b.alt="";b.decoding="async";
-  for(var i=0;i<SLICES;i++){var e=new Image();e.src=f.src;e.alt="";e.className="edge";e.dataset.k=(i+.5)/SLICES-.5;r.appendChild(e)}
-  r.appendChild(f);r.appendChild(b);
-  var n=document.createElement("div");n.className="name";n.textContent=it[0];
-  var p=document.createElement("div");p.className="price";p.textContent=it[1];
-  a.appendChild(st);a.appendChild(n);a.appendChild(p);document.body.appendChild(a);
-  spinners.push({a:a,st:st,r:r,f:f,b:b,sh:sh,edges:[].slice.call(r.querySelectorAll(".edge")),ang:it[5],vel:0,drag:null,moved:false,w:0});
-});
-function layout(){
-  spinners.forEach(function(s){
-    var w=s.r.clientWidth||1;s.w=w;var d=w*DEPTH;
-    s.f.style.transform="translateZ("+(d/2)+"px)";
-    s.b.style.transform="rotateY(180deg) translateZ("+(d/2)+"px)";
-    s.edges.forEach(function(e){e.style.transform="translateZ("+(e.dataset.k*d*.96)+"px)"});
-  });
+const TEX=1024;      // texture size the photos are drawn at
+const GRID=150;      // mesh resolution across the garment
+const PUFF=0.12;     // how far the cloth bulges out from the outline, per side (garment width = 1)
+const ROUND=0.17;    // how far in from the outline the bulge reaches full height (garment width = 1)
+const photo=(id)=>`https://static.wixstatic.com/media/${id}~mv2.png/v1/fit/w_${TEX},h_${TEX},q_92/${id}.png`;
+const reduce=matchMedia("(prefers-reduced-motion: reduce)").matches;
+const SPEED=reduce?0:0.42; // radians per second
+
+function loadImg(src){return new Promise((ok,bad)=>{const i=new Image();i.crossOrigin="anonymous";i.onload=()=>ok(i);i.onerror=bad;i.src=src})}
+
+// draw a photo onto a square canvas and find where the garment is (alpha bounding box)
+function analyse(img){
+  const c=document.createElement("canvas");c.width=c.height=TEX;
+  const g=c.getContext("2d");const s=Math.min(TEX/img.naturalWidth,TEX/img.naturalHeight);
+  const w=img.naturalWidth*s,h=img.naturalHeight*s;g.drawImage(img,(TEX-w)/2,(TEX-h)/2,w,h);
+  const a=g.getImageData(0,0,TEX,TEX).data;
+  let x0=TEX,y0=TEX,x1=0,y1=0;
+  for(let y=0;y<TEX;y+=2)for(let x=0;x<TEX;x+=2){if(a[(y*TEX+x)*4+3]>60){if(x<x0)x0=x;if(x>x1)x1=x;if(y<y0)y0=y;if(y>y1)y1=y}}
+  return {canvas:c,alpha:a,x0,y0,x1,y1};
 }
-addEventListener("resize",layout);window.addEventListener("load",layout);layout();
 
-var reduce=matchMedia("(prefers-reduced-motion: reduce)").matches;
-var SPEED=reduce?0:24; // degrees per second
-var visible=true;
-try{new IntersectionObserver(function(es){visible=es[0].isIntersecting}).observe(document.body)}catch(e){}
-document.addEventListener("visibilitychange",function(){if(!document.hidden)last=performance.now()});
+// distance (in grid cells) from each inside point to the outline, smoothed
+function depthField(info,nx,ny,px0,py0,step){
+  const N=nx*ny,inside=new Uint8Array(N),d=new Float32Array(N);
+  for(let j=0;j<ny;j++)for(let i=0;i<nx;i++){
+    const X=Math.round(px0+i*step),Y=Math.round(py0+j*step);
+    const ok=X>=0&&Y>=0&&X<TEX&&Y<TEX&&info.alpha[(Y*TEX+X)*4+3]>60;
+    inside[j*nx+i]=ok?1:0;d[j*nx+i]=ok?1e9:0;
+  }
+  const R2=Math.SQRT2;
+  for(let j=0;j<ny;j++)for(let i=0;i<nx;i++){const k=j*nx+i;if(!inside[k])continue;let v=d[k];
+    if(i>0)v=Math.min(v,d[k-1]+1);if(j>0)v=Math.min(v,d[k-nx]+1);
+    if(i>0&&j>0)v=Math.min(v,d[k-nx-1]+R2);if(i<nx-1&&j>0)v=Math.min(v,d[k-nx+1]+R2);d[k]=v}
+  for(let j=ny-1;j>=0;j--)for(let i=nx-1;i>=0;i--){const k=j*nx+i;if(!inside[k])continue;let v=d[k];
+    if(i<nx-1)v=Math.min(v,d[k+1]+1);if(j<ny-1)v=Math.min(v,d[k+nx]+1);
+    if(i<nx-1&&j<ny-1)v=Math.min(v,d[k+nx+1]+R2);if(i>0&&j<ny-1)v=Math.min(v,d[k+nx-1]+R2);d[k]=v}
+  let src=d,tmp=new Float32Array(N);
+  for(let pass=0;pass<2;pass++){
+    for(let j=0;j<ny;j++)for(let i=0;i<nx;i++){const k=j*nx+i;if(!inside[k]){tmp[k]=0;continue}
+      let s=0,n=0;for(let b=-1;b<=1;b++)for(let a2=-1;a2<=1;a2++){const ii=i+a2,jj=j+b;if(ii<0||jj<0||ii>=nx||jj>=ny)continue;s+=src[jj*nx+ii];n++}
+      tmp[k]=s/n}
+    const t=src;src=tmp;tmp=t;
+  }
+  return {inside,d:src};
+}
 
-// drag to spin by hand; a flick keeps spinning and eases back to the normal speed
-spinners.forEach(function(s){
-  s.st.addEventListener("pointerdown",function(ev){if(ev.pointerType==="touch"&&innerWidth<=560)return;s.drag={x:ev.clientX,y:ev.clientY,t:performance.now(),ang:s.ang};s.moved=false;s.vel=0;s.st.setPointerCapture(ev.pointerId)});
-  s.st.addEventListener("pointermove",function(ev){
-    if(!s.drag)return;var dx=ev.clientX-s.drag.x;
-    if(Math.abs(dx)>4)s.moved=true;
-    var now=performance.now(),na=s.drag.ang+dx*0.6;
-    var dt=Math.max(1,now-(s.lastT||now));s.vel=(na-s.ang)/dt*1000;s.lastT=now;s.ang=na;
-  });
-  function up(){if(!s.drag)return;s.drag=null;s.vel=Math.max(-900,Math.min(900,s.vel))}
+// one side of the garment: a grid over the photo, pushed out by the depth field
+// sign = +1 for the front (faces the viewer), -1 for the back (mirrored, faces away)
+function shell(info,sign,scale,cx,baseY){
+  const bw=info.x1-info.x0,bh=info.y1-info.y0;
+  const step=Math.max(bw,bh)/GRID,pad=2;
+  const nx=Math.ceil(bw/step)+1+pad*2,ny=Math.ceil(bh/step)+1+pad*2;
+  const px0=info.x0-pad*step,py0=info.y0-pad*step;
+  const {inside,d}=depthField(info,nx,ny,px0,py0,step);
+  const cell=step*scale;
+  const pos=new Float32Array(nx*ny*3),uv=new Float32Array(nx*ny*2);
+  for(let j=0;j<ny;j++)for(let i=0;i<nx;i++){
+    const k=j*nx+i,X=px0+i*step,Y=py0+j*step;
+    const t=Math.min(d[k]*cell/ROUND,1);
+    const z=PUFF*Math.sqrt(Math.max(0,1-(1-t)*(1-t)));
+    let x=(X-cx)*scale;if(sign<0)x=-x;
+    pos[k*3]=x;pos[k*3+1]=(baseY-Y)*scale;pos[k*3+2]=z*sign;
+    uv[k*2]=X/TEX;uv[k*2+1]=1-Y/TEX;
+  }
+  const idx=[];
+  for(let j=0;j<ny-1;j++)for(let i=0;i<nx-1;i++){
+    const a=j*nx+i,b=a+1,c=a+nx,e=c+1;
+    if(!(inside[a]||inside[b]||inside[c]||inside[e]))continue;
+    if(sign>0)idx.push(a,c,b,b,c,e);else idx.push(a,b,c,b,e,c);
+  }
+  const geo=new THREE.BufferGeometry();
+  geo.setAttribute("position",new THREE.BufferAttribute(pos,3));
+  geo.setAttribute("uv",new THREE.BufferAttribute(uv,2));
+  geo.setIndex(idx);geo.computeVertexNormals();
+  const tex=new THREE.CanvasTexture(info.canvas);tex.colorSpace=THREE.SRGBColorSpace;tex.anisotropy=4;
+  const mat=new THREE.MeshStandardMaterial({map:tex,alphaTest:.5,roughness:.92,metalness:0,side:THREE.DoubleSide});
+  return new THREE.Mesh(geo,mat);
+}
+
+const row=document.getElementById("row");
+const spinners=[];
+
+for(const it of ITEMS){
+  const a=document.createElement("a");a.className="item";a.href="https://www.lilacslair.com/product-page/"+it[1];a.target="_top";a.setAttribute("aria-label",it[0]);
+  const st=document.createElement("div");st.className="stage";
+  const sh=document.createElement("div");sh.className="shadow";st.appendChild(sh);
+  const n=document.createElement("div");n.className="name";n.textContent=it[0];
+  a.appendChild(st);a.appendChild(n);row.appendChild(a);
+  const s={a,st,sh,ang:it[4]*Math.PI/180,vel:0,drag:null,moved:false,ready:false,visible:true,phase:Math.random()*6};
+  spinners.push(s);
+  build(s,it).catch(e=>{console.warn(e);const f=new Image();f.className="fb";f.alt="";f.src=photo(it[2]);st.appendChild(f)});
+}
+
+async function build(s,it){
+  const [fi,bi]=await Promise.all([loadImg(photo(it[2])),loadImg(photo(it[3]))]);
+  const F=analyse(fi),B=analyse(bi);
+  const scale=1/(F.x1-F.x0);                 // garment width = 1 world unit
+  // both photos share a hem line and a centre line, so the two sides line up
+  const front=shell(F,1,scale,(F.x0+F.x1)/2,F.y1);
+  const back=shell(B,-1,scale,(B.x0+B.x1)/2,B.y1);
+  const hgt=Math.max(F.y1-F.y0,B.y1-B.y0)*scale;
+  const garment=new THREE.Group();garment.add(front,back);garment.position.y=-hgt/2;
+  const pivot=new THREE.Group();pivot.add(garment);
+
+  const scene=new THREE.Scene();scene.add(pivot);
+  scene.add(new THREE.HemisphereLight(0xffffff,0x332226,1.15));
+  const key=new THREE.DirectionalLight(0xffffff,1.35);key.position.set(-1.6,1.8,2.6);scene.add(key);
+  const fill=new THREE.DirectionalLight(0xffeeee,.45);fill.position.set(2,.4,1.2);scene.add(fill);
+  const rim=new THREE.DirectionalLight(0xff2a33,3.2);rim.position.set(.6,.9,-2.4);scene.add(rim);
+  const rim2=new THREE.DirectionalLight(0xff2a33,1.8);rim2.position.set(-2.2,.2,-1.4);scene.add(rim2);
+
+  const cam=new THREE.PerspectiveCamera(26,1,.1,50);
+  const canvas=document.createElement("canvas");s.st.insertBefore(canvas,s.sh);
+  const ren=new THREE.WebGLRenderer({canvas,alpha:true,antialias:true,powerPreference:"high-performance"});
+  ren.setPixelRatio(Math.min(devicePixelRatio||1,2));ren.outputColorSpace=THREE.SRGBColorSpace;ren.setClearColor(0x000000,0);
+
+  const fit=()=>{const w=s.st.clientWidth||1,h=s.st.clientHeight||1;ren.setSize(w,h,false);cam.aspect=w/h;
+    const needH=Math.max(hgt*1.1,1.15/cam.aspect);const dist=needH/2/Math.tan(cam.fov*Math.PI/360);
+    cam.position.set(0,hgt*.04,dist);cam.lookAt(0,0,0);cam.updateProjectionMatrix()};
+  fit();new ResizeObserver(fit).observe(s.st);
+  Object.assign(s,{scene,cam,ren,pivot,ready:true});
+  try{new IntersectionObserver(e=>{s.visible=e[0].isIntersecting}).observe(s.st)}catch(e){}
+}
+
+// drag to spin by hand on desktop; a flick keeps spinning and eases back to the normal speed
+for(const s of spinners){
+  s.st.addEventListener("pointerdown",ev=>{if(ev.pointerType==="touch"&&innerWidth<=560)return;s.drag={x:ev.clientX,ang:s.ang};s.moved=false;s.vel=0;s.st.setPointerCapture(ev.pointerId)});
+  s.st.addEventListener("pointermove",ev=>{if(!s.drag)return;const dx=ev.clientX-s.drag.x;if(Math.abs(dx)>4)s.moved=true;
+    const now=performance.now(),na=s.drag.ang+dx*.012,dt=Math.max(1,now-(s.lt||now));s.vel=(na-s.ang)/dt*1000;s.lt=now;s.ang=na});
+  const up=()=>{if(!s.drag)return;s.drag=null;s.vel=Math.max(-12,Math.min(12,s.vel))};
   s.st.addEventListener("pointerup",up);s.st.addEventListener("pointercancel",up);
-  s.a.addEventListener("click",function(ev){if(s.moved){ev.preventDefault();s.moved=false}});
-});
+  s.a.addEventListener("click",ev=>{if(s.moved){ev.preventDefault();s.moved=false}});
+}
 
-var last=performance.now();
+let last=performance.now();
+document.addEventListener("visibilitychange",()=>{if(!document.hidden)last=performance.now()});
 function frame(now){
   requestAnimationFrame(frame);
-  var dt=Math.min(.05,(now-last)/1000);last=now;
-  if(!visible)return;
-  spinners.forEach(function(s){
-    if(!s.drag){
-      s.vel+= (0-s.vel)*Math.min(1,dt*2.2);
-      s.ang+= (SPEED+s.vel)*dt;
-    }
-    var a=s.ang%360;if(a<0)a+=360;
-    var rad=a*Math.PI/180,c=Math.cos(rad);
-    s.r.style.transform="rotateX(-4deg) rotateY("+a.toFixed(2)+"deg)";
-    // soft light from the front-left: faces dim as they turn away
-    var lf=.74+.26*Math.max(0,c),lb=.74+.26*Math.max(0,-c);
-    s.f.style.filter="brightness("+lf.toFixed(3)+")";s.b.style.filter="brightness("+lb.toFixed(3)+")";
-    var k=.55+.45*Math.abs(c);s.sh.style.transform="translateX(-50%) scaleX("+k.toFixed(3)+")";
-  });
+  const dt=Math.min(.05,(now-last)/1000);last=now;const t=now/1000;
+  for(const s of spinners){
+    if(!s.drag){s.vel+=(0-s.vel)*Math.min(1,dt*2.2);s.ang+=(SPEED+s.vel)*dt}
+    if(!s.ready||!s.visible)continue;
+    s.pivot.rotation.y=s.ang;
+    s.pivot.rotation.x=-.04+Math.sin(t*.9+s.phase)*.025;
+    s.pivot.position.y=Math.sin(t*1.3+s.phase)*.025;   // gentle float
+    s.sh.style.transform=`translateX(-50%) scaleX(${(.82+.18*Math.abs(Math.cos(s.ang))).toFixed(3)})`;
+    s.ren.render(s.scene,s.cam);
+  }
 }
 requestAnimationFrame(frame);
 </script>
