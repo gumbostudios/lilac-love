@@ -25,9 +25,11 @@ body{display:grid;grid-template-columns:repeat(3,1fr);align-items:center;gap:cla
 .item:hover .name,.item:focus-visible .name{text-decoration:underline}
 .item:focus-visible{outline:2px solid #fff;outline-offset:4px}
 @media (max-width:560px){
-  body{grid-template-columns:1fr;grid-auto-rows:1fr;align-items:stretch;padding:8px 14%;gap:6px}
-  .item{justify-content:center}
-  .stage{max-height:none;flex:1 1 auto;min-height:0;aspect-ratio:auto;width:100%}
+  /* phones: one big garment at a time in a swipeable row, the next one peeking in */
+  body{display:flex;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;gap:0;padding:0 11%;align-items:center;scrollbar-width:none}
+  body::-webkit-scrollbar{display:none}
+  .item{flex:0 0 78%;scroll-snap-align:center}
+  .stage{max-height:none;touch-action:pan-x pan-y}
   .name{font-size:12px}.price{font-size:11px}
 }
 </style>
@@ -77,7 +79,7 @@ document.addEventListener("visibilitychange",function(){if(!document.hidden)last
 
 // drag to spin by hand; a flick keeps spinning and eases back to the normal speed
 spinners.forEach(function(s){
-  s.st.addEventListener("pointerdown",function(ev){s.drag={x:ev.clientX,y:ev.clientY,t:performance.now(),ang:s.ang};s.moved=false;s.vel=0;s.st.setPointerCapture(ev.pointerId)});
+  s.st.addEventListener("pointerdown",function(ev){if(ev.pointerType==="touch"&&innerWidth<=560)return;s.drag={x:ev.clientX,y:ev.clientY,t:performance.now(),ang:s.ang};s.moved=false;s.vel=0;s.st.setPointerCapture(ev.pointerId)});
   s.st.addEventListener("pointermove",function(ev){
     if(!s.drag)return;var dx=ev.clientX-s.drag.x;
     if(Math.abs(dx)>4)s.moved=true;
