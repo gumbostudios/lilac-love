@@ -1,5 +1,7 @@
 <!DOCTYPE html>
 <html lang="en">
+<!-- Hoodie 3D model based on "Oversized hoodie" by Mug (https://sketchfab.com/1Its_Mug), CC BY 4.0, https://sketchfab.com/3d-models/oversized-hoodie-4f687fc4c4714de2a721e1aab2020fc8 - reshaped and modified -->
+
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -66,14 +68,14 @@ const fallback=(id)=>`https://static.wixstatic.com/media/${id}~mv2.png/v1/fit/w_
 // w = print width (height follows the artwork). Front prints are seen from the front; back prints from behind.
 const ITEMS=[
   {name:"Do You Communicate? Oversized T-Shirt",slug:"do-you-communicate-oversized-t-shirt",photo:"b698ec_3ca7a0d2b05544d9ba61cbb3970749c8",
-   model:"tee.glb",color:0x1c1c1e,rough:.93,normal:"n-tee.jpg",nRepeat:1,nScale:1.1,start:-25,
+   model:"tee.glb",color:0x1c1c1e,rough:.93,normal:"n-tee.jpg",nRepeat:1,nScale:1.1,start:-25,chest:1.6,
    front:{img:"p-dyc-front.webp",cx:.5,cy:2.65,w:.62},back:{img:"p-dyc-back.webp",cx:.15,cy:1.98,w:1.5}},
   {name:"Couch Chair Sweatshirt",slug:"couch-chair-sweatshirt",photo:"b698ec_483a6f7bc7b74f1697f4babae9083c4c",
-   model:"sweat.glb",color:0xcdc3b4,rough:.95,normal:"n-knit.jpg",nRepeat:9,nScale:.7,start:95,
+   model:"sweat.glb",color:0xcdc3b4,rough:.95,normal:"n-knit.jpg",nRepeat:9,nScale:.7,start:95,chest:1.64,
    front:{img:"p-couch-front.webp",cx:.3,cy:1.88,w:1.32},back:{img:"p-couch-back.webp",cx:.3,cy:1.88,w:1.22}},
   {name:"LilacLove Hoodie",slug:"lilaclove-hoodie",photo:"b698ec_a7b92689839442fca8c7eb13247d67e4",
-   model:"hoodie.glb",color:0x161618,rough:.97,normal:"n-fleece.jpg",nRepeat:7,nScale:.9,wash:"fleece-tone.jpg",washRepeat:7,start:215,
-   front:{img:"p-hood-front.webp",cx:.17,cy:1.75,w:1.15},back:{img:"p-hood-back.webp",cx:.17,cy:1.6,w:1.4}}
+   model:"hoodie.glb",color:0x3a3a3d,rough:.97,normal:"n-fleece.jpg",nRepeat:7,nScale:.9,wash:"wash.jpg",washRepeat:2.2,start:215,chest:.92,
+   front:{img:"p-hood-front.webp",cx:0,cy:.0,w:.62},back:{img:"p-hood-back.webp",cx:0,cy:.1,w:.7}}
 ];
 const reduce=matchMedia("(prefers-reduced-motion: reduce)").matches;
 const SPEED=reduce?0:0.42; // radians per second
@@ -167,7 +169,7 @@ async function build(s,it){
   const box=new THREE.Box3().setFromObject(root),size=box.getSize(new THREE.Vector3());
   const midX=it.front.cx,midZ=(box.min.z+box.max.z)/2;
   root.position.set(-midX,-(box.min.y+box.max.y)/2,-midZ);
-  const pivot=new THREE.Group();pivot.add(root);
+  const pivot=new THREE.Group();pivot.add(root);pivot.scale.setScalar(1/it.chest);
   // bounding radius around the turning axis, so the garment never clips as it turns
   let rad=0;root.updateMatrixWorld(true);root.traverse(o=>{if(!o.isMesh)return;const p=o.geometry.attributes.position,v=new THREE.Vector3();
     for(let i=0;i<p.count;i+=7){v.fromBufferAttribute(p,i).applyMatrix4(o.matrixWorld);rad=Math.max(rad,Math.hypot(v.x,v.z))}});
@@ -186,9 +188,11 @@ async function build(s,it){
   ren.setPixelRatio(Math.min(devicePixelRatio||1,2));ren.outputColorSpace=THREE.SRGBColorSpace;ren.setClearColor(0x000000,0);
   ren.toneMapping=THREE.ACESFilmicToneMapping;ren.toneMappingExposure=1.05;
 
+  // shared framing (in chest widths) so every garment shows at the same scale
+  const VIEW_H=2.42,VIEW_R=1.0;
   const fit=()=>{const w=s.st.clientWidth||1,h=s.st.clientHeight||1;ren.setSize(w,h,false);cam.aspect=w/h;
-    const needH=Math.max(hgt*1.06,(rad*2*1.02)/cam.aspect);const dist=needH/2/Math.tan(cam.fov*Math.PI/360)+rad*.5;
-    cam.position.set(0,hgt*.03,dist);cam.lookAt(0,0,0);cam.updateProjectionMatrix()};
+    const needH=Math.max(VIEW_H,(VIEW_R*2.04)/cam.aspect);const dist=needH/2/Math.tan(cam.fov*Math.PI/360)+VIEW_R*.5;
+    cam.position.set(0,.04,dist);cam.lookAt(0,0,0);cam.updateProjectionMatrix()};
   fit();new ResizeObserver(fit).observe(s.st);
   Object.assign(s,{scene,cam,ren,pivot,ready:true});
   ren.compile(scene,cam);
