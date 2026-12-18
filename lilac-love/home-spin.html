@@ -8,7 +8,7 @@
      Models come from the Brock Creative tee / hoodie / sweatshirt mockup templates (3d/*.glb).
      Each print is projected straight onto the cloth from the front and from the back, like a screen print,
      so it follows the folds. Fabric: each template's knit normal map, plus a snow-wash mottle on the hoodie.
-     Drag to spin (desktop), swipe the row (phones). Each garment links to its product page.
+     Drag to spin (desktop), swipe the row (phones). Each garment links to its product page (no names shown).
      Add ?debug=1 to see a placement grid. -->
 <style>
 @font-face{font-family:"Benzin";src:url("fonts/Benzin-ExtraBold.ttf") format("truetype");font-weight:800;font-display:swap}
@@ -28,9 +28,6 @@ body{display:flex;flex-direction:column;font-family:"Benzin",Impact,sans-serif}
 .stage img.fb{position:absolute;inset:8%;width:84%;height:84%;object-fit:contain}
 .shadow{position:absolute;left:50%;bottom:4%;width:46%;height:5%;transform:translateX(-50%);border-radius:50%;
   background:radial-gradient(closest-side,rgba(0,0,0,.75),transparent);pointer-events:none}
-.name{flex:none;margin:2px 0 10px;font-size:clamp(11px,1.5vw,19px);letter-spacing:.05em;text-transform:uppercase;text-align:center;line-height:1.15;
-  text-shadow:0 2px 0 #000,0 0 18px rgba(178,34,40,.7);padding:0 6px}
-.item:hover .name,.item:focus-visible .name{color:#ff4a52}
 .item:focus-visible{outline:2px solid #fff;outline-offset:-2px}
 /* Shop all pill (same look as the homepage button); only shown on phones, under the swipe row */
 .pill{--cr:linear-gradient(160deg,#ff8a90 0%,#5a0610 9%,#000 22%,#2a2a2e 34%,#000 46%,#ff2a33 63%,#1a0003 72%,#000 84%,#ff5a62 100%);
@@ -47,7 +44,6 @@ body{display:flex;flex-direction:column;font-family:"Benzin",Impact,sans-serif}
   #row::-webkit-scrollbar{display:none}
   .item{flex:0 0 84%;scroll-snap-align:center}
   .stage{touch-action:pan-x pan-y}
-  .name{font-size:14px}
   .pill{display:flex}
 }
 </style>
@@ -76,8 +72,8 @@ const ITEMS=[
    model:"sweat.glb",color:0xcdc3b4,rough:.95,normal:"n-knit.jpg",nRepeat:9,nScale:.7,start:95,
    front:{img:"p-couch-front.webp",cx:.3,cy:1.88,w:1.32},back:{img:"p-couch-back.webp",cx:.3,cy:1.88,w:1.22}},
   {name:"LilacLove Hoodie",slug:"lilaclove-hoodie",photo:"b698ec_a7b92689839442fca8c7eb13247d67e4",
-   model:"hoodie.glb",color:0x6a6a6e,rough:.96,normal:"n-fleece.jpg",nRepeat:7,nScale:.8,wash:"wash.jpg",washRepeat:2.2,start:215,
-   front:{img:"p-hood-front.webp",cx:.17,cy:1.99,w:1.05},back:{img:"p-hood-back.webp",cx:.17,cy:1.98,w:1.35}}
+   model:"hoodie.glb",color:0x161618,rough:.97,normal:"n-fleece.jpg",nRepeat:7,nScale:.9,wash:"fleece-tone.jpg",washRepeat:7,start:215,
+   front:{img:"p-hood-front.webp",cx:.17,cy:1.75,w:1.15},back:{img:"p-hood-back.webp",cx:.17,cy:1.6,w:1.4}}
 ];
 const reduce=matchMedia("(prefers-reduced-motion: reduce)").matches;
 const SPEED=reduce?0:0.42; // radians per second
@@ -145,8 +141,7 @@ for(const it of ITEMS){
   const a=document.createElement("a");a.className="item";a.href="https://www.lilacslair.com/product-page/"+it.slug;a.target="_top";a.setAttribute("aria-label",it.name);
   const st=document.createElement("div");st.className="stage";
   const sh=document.createElement("div");sh.className="shadow";st.appendChild(sh);
-  const n=document.createElement("div");n.className="name";n.textContent=it.name;
-  a.appendChild(st);a.appendChild(n);row.appendChild(a);
+  a.appendChild(st);row.appendChild(a);
   const s={a,st,sh,ang:it.start*Math.PI/180,vel:0,drag:null,moved:false,ready:false,visible:true,phase:Math.random()*6};
   spinners.push(s);
   build(s,it).catch(e=>{console.warn(e);const f=new Image();f.className="fb";f.alt="";f.src=fallback(it.photo);st.appendChild(f)});
