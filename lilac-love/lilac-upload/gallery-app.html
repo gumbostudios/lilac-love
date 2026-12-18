@@ -10,7 +10,11 @@
 /* LILAC LOVE ART GALLERY: a small first-person gallery.
    - The dogs hang in gold frames on the north and east walls.
    - The west wall is the VISITOR WALL: twelve slots. The easel opens the paint app; a new painting takes the slot of
-     the oldest one. Paintings post straight away; anyone can Report one, which hides it until Lilac looks at it.
+     the oldest one. Each painting is checked by an image-moderation service (Supabase function gallery-post) before it
+     goes up; anyone can Report one, which hides it until Lilac looks at it; you can delete your own (same browser).
+     Pinned paintings (LAC's "My Peace") stay up for good. The GUEST BOOK (lectern by the door, or the top button)
+     lists every painting ever hung.
+   - The doors close behind you and slide open when you walk up to them; inside they're mirrored with a holographic sheen.
    - Walk out through the EXIT door (south wall) to get back to the store.
    Shared storage: fill in SB_URL and SB_KEY below (Supabase; see gallery-supabase.sql). Until then,
    paintings are kept in this browser only. */
@@ -70,6 +74,19 @@ input[type=color]{width:52px;height:28px;border:0;background:none;padding:0;curs
 #fade{position:fixed;inset:0;background:#1a1433;opacity:0;pointer-events:none;transition:opacity .5s;z-index:40}
 </style>
 <style>
+#bookBtn{position:fixed;right:96px;top:14px;font:400 9px/1 var(--f);color:var(--ink);background:#ffe27a;border:0;border-radius:8px;padding:10px 12px 8px;cursor:pointer;box-shadow:0 0 0 2px #b08a2a,0 3px 0 #000}
+.book{width:min(980px,96vw)}
+.book h2{font:900 22px/1.2 var(--s);margin:4px 0 4px;text-align:center;color:#fff7c6}
+.book .sub{font-size:8px;line-height:1.7;text-align:center;color:#cfc7ff;margin:0 0 14px}
+#bookGrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:14px}
+#bookGrid figure{margin:0;background:#151033;border-radius:10px;padding:8px;cursor:pointer;box-shadow:inset 0 0 0 1.5px #4b3f8f;transition:transform .12s}
+#bookGrid figure:hover{transform:translateY(-2px);box-shadow:inset 0 0 0 2px #ffe27a}
+#bookGrid img{display:block;width:100%;aspect-ratio:4/3;object-fit:cover;border:4px solid #e8c46a;background:#fff}
+#bookGrid figcaption{font:400 7px/1.6 var(--f);color:#cfc7ff;margin-top:6px}
+#bookGrid figcaption b{display:block;font:700 13px/1.25 var(--s);color:#fff7c6;margin-bottom:2px;word-break:break-word}
+#bookGrid .pin{display:inline-block;background:#ffe27a;color:var(--ink);border-radius:4px;padding:3px 4px 2px;margin-top:4px}
+#bookGrid .mine{display:inline-block;background:#8dff9a;color:var(--ink);border-radius:4px;padding:3px 4px 2px;margin-top:4px}
+#bookMore{margin:16px auto 0;display:block}#bookMore[hidden]{display:none}
 #flat{position:fixed;inset:0;z-index:30;overflow:auto;background:#f4f3f7;color:#1d1546;font:400 14px/1.4 Archivo,Arial,sans-serif;padding:70px 20px 40px;box-sizing:border-box}
 #flat h1{font:800 clamp(20px,4vw,40px)/1 Archivo,Arial,sans-serif;letter-spacing:.3em;text-align:center;margin:0 0 30px}
 #flat .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:34px;max-width:1150px;margin:0 auto}
@@ -137,6 +154,7 @@ input[type=color]{width:52px;height:28px;border:0;background:none;padding:0;curs
 <div id="cross"></div>
 <div id="hint"></div>
 <div id="help"><div class="d">WASD / ARROWS: WALK<br>DRAG: LOOK AROUND<br>CLICK: PAINT, VIEW, EXIT</div><div class="t">JOYSTICK: WALK<br>DRAG: LOOK AROUND<br>TAP: PAINT, VIEW, EXIT</div></div>
+<button id="bookBtn" type="button" aria-label="Open the guest book of every painting">GUEST BOOK</button>
 <a id="exitBtn" href="https://www.lilacslair.com" target="_top" aria-label="Leave the gallery and go back to the store">EXIT ✕</a>
 <div id="stick" aria-hidden="true"><div id="knob"></div></div>
 
@@ -150,6 +168,7 @@ input[type=color]{width:52px;height:28px;border:0;background:none;padding:0;curs
     <div class="row">
       <button class="btn ghost" id="vClose">BACK</button>
       <button class="btn red" id="vReport" hidden>REPORT</button>
+      <button class="btn red" id="vDelete" hidden>DELETE MY PAINTING</button>
     </div>
     <p class="msg" id="vMsg" style="text-align:center"></p>
   </div>
@@ -176,9 +195,19 @@ input[type=color]{width:52px;height:28px;border:0;background:none;padding:0;curs
           <button class="btn ghost" id="pClose">CLOSE</button>
         </div>
         <p class="msg" id="pMsg"></p>
-        <p class="note">Your painting goes up straight away and replaces the oldest of the twelve.<br>Keep it friendly: anyone can report a painting, and reported paintings come down until we check them.</p>
+        <p class="note">Your painting is checked, then goes up and replaces the oldest of the twelve. It's also kept in the guest book.<br>Keep it friendly: no rude drawings. Anyone can report a painting, and you can delete your own from this browser.</p>
       </div>
     </div>
+  </div>
+</div>
+<div class="ov" id="bookOv" role="dialog" aria-modal="true" aria-label="Guest book">
+  <div class="card book">
+    <h2>GUEST BOOK</h2>
+    <p class="sub">Every painting ever hung in the Tall Girl Gallery, newest first. Tap one to see it big.</p>
+    <div id="bookGrid"></div>
+    <p class="msg" id="bookMsg" style="text-align:center"></p>
+    <button class="btn ghost" id="bookMore" hidden>SHOW MORE</button>
+    <div class="row" style="margin-top:14px"><button class="btn ghost" id="bookClose">CLOSE</button></div>
   </div>
 </div>
 <div class="ov" id="leaveOv" role="dialog" aria-modal="true" aria-label="Leave the gallery">
@@ -194,6 +223,7 @@ input[type=color]{width:52px;height:28px;border:0;background:none;padding:0;curs
 import * as THREE from "../vendor/three.module.js";
 window.__gLoaded = true;
 import { RoomEnvironment } from "../vendor/RoomEnvironment.js";
+import { Reflector } from "../vendor/Reflector.js";
 
 /* ===== settings ===== */
 /* Shared visitor wall on Supabase (see gallery-supabase.sql). Both values come from the Supabase project:
@@ -208,6 +238,13 @@ async function sb(fn, args) {
   const r = await fetch(SB_URL.replace(/\/$/, "") + "/rest/v1/rpc/" + fn, { method: "POST", headers: h, body: JSON.stringify(args || {}), cache: "no-store" });
   if (!r.ok) throw new Error("Could not reach the wall. Try again in a minute.");
   return r.json();
+}
+/* new paintings go through the gallery-post function, which checks them with an image-moderation service first */
+async function postFn(body) {
+  const r = await fetch(SB_URL.replace(/\/$/, "") + "/functions/v1/gallery-post", { method: "POST", headers: { "Content-Type": "application/json", apikey: SB_KEY }, body: JSON.stringify(body), cache: "no-store" });
+  let j = null; try { j = await r.json(); } catch (e) {}
+  if (!j) throw new Error("Could not reach the wall. Try again in a minute.");
+  return j;
 }
 const STORE_URL = "https://www.lilacslair.com";
 const BLOCK = ["nigger","nigga","faggot","fag","kike","chink","spick","wetback","tranny","rape","cock","dick","pussy","cunt","whore","slut","nazi","hitler"];
@@ -301,12 +338,23 @@ const facade = new THREE.Group(); facade.position.set(0, 0, RD / 2 + .31); scene
 /* glass sliding doors: they open in the intro, and stay open */
 const doorM = new THREE.MeshPhysicalMaterial({ color: "#cfd8ff", roughness: .05, metalness: 0, transmission: .0, transparent: true, opacity: .28, envMapIntensity: 1.2 });
 const frameM = std({ color: "#c9cbd8", metalness: .9, roughness: .3 });
+const holoM = new THREE.ShaderMaterial({
+  transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
+  uniforms: { uT: { value: 0 } },
+  vertexShader: "varying vec2 vUv; varying vec3 vN; varying vec3 vV; void main(){ vUv = uv; vec4 w = modelMatrix * vec4(position,1.); vN = normalize(mat3(modelMatrix) * normal); vV = normalize(cameraPosition - w.xyz); gl_Position = projectionMatrix * viewMatrix * w; }",
+  fragmentShader: "uniform float uT; varying vec2 vUv; varying vec3 vN; varying vec3 vV; void main(){ float f = pow(1. - abs(dot(vN, vV)), 2.); float k = vUv.y * 1.3 + vUv.x * .55 + f * 1.6 + uT * .06 + dot(vV, vec3(.7, .3, .5)) * .8; vec3 c = .5 + .5 * cos(6.2832 * (k + vec3(0., .33, .67))); float scan = .85 + .15 * sin(vUv.y * 420. + uT * 2.); float a = (.16 + .34 * f) * scan; gl_FragColor = vec4(c * a, 1.); }"
+});
 const doors = [];
 for (const s of [-1, 1]) {
   const d = new THREE.Group(); d.position.set(s * DOOR_W / 4, 0, RD / 2 + .05); scene.add(d);
   const pane = box(DOOR_W / 2 - .04, DOOR_H - .04, .03, doorM); pane.position.y = DOOR_H / 2; d.add(pane);
   for (const [w, h, x, y] of [[DOOR_W / 2, .06, 0, DOOR_H - .03], [DOOR_W / 2, .06, 0, .03], [.06, DOOR_H, -DOOR_W / 4 + .03, DOOR_H / 2], [.06, DOOR_H, DOOR_W / 4 - .03, DOOR_H / 2]]) { const f = box(w, h, .06, frameM); f.position.set(x, y, 0); d.add(f); }
   const bar = box(.03, 1.2, .05, frameM); bar.position.set(-s * (DOOR_W / 4 - .2), 1.1, .07); d.add(bar);
+  /* inside face: a real mirror with a slow holographic shimmer over it, so the doors read as solid from inside */
+  const mw = DOOR_W / 2 - .04, mh = DOOR_H - .04;
+  const mir = new Reflector(new THREE.PlaneGeometry(mw, mh), { color: "#d9d2ff", textureWidth: Math.min(1024, Math.round(innerWidth * .6)), textureHeight: Math.min(1024, Math.round(innerHeight * .6)), clipBias: .003 });
+  mir.position.set(0, DOOR_H / 2, -.026); mir.rotation.y = Math.PI; d.add(mir);
+  const holo = new THREE.Mesh(new THREE.PlaneGeometry(mw, mh), holoM); holo.position.set(0, DOOR_H / 2, -.03); holo.rotation.y = Math.PI; d.add(holo);
   d.userData.closedX = s * DOOR_W / 4; d.userData.s = s; doors.push(d);
 }
 /* exit sign inside, over the entrance */
@@ -506,6 +554,27 @@ for (const [x, z, ry] of [[0, -4.2, 0], [4.6, 3.4, Math.PI / 2]]) {
   for (const sx of [-1.3, 1.3]) { const l = box(.06, .42, .6, frameM); l.position.set(sx, .21, 0); b.add(l); }
   benches.push(b);
 }
+/* guest book on a lectern just inside the entrance */
+const lect = new THREE.Group(); lect.position.set(3.0, 0, 5.3); lect.rotation.y = -2.6; scene.add(lect);
+{
+  const post = box(.12, 1.0, .12, blackM); post.position.y = .5; lect.add(post);
+  const foot = box(.5, .04, .4, blackM); foot.position.y = .02; lect.add(foot);
+  const top = box(.62, .04, .46, woodM); top.position.set(0, 1.04, 0); top.rotation.x = .35; lect.add(top);
+  const bookT = ctex(512, 380, (g, w, h) => {
+    g.fillStyle = "#5b3fa0"; g.fillRect(0, 0, w, h);
+    for (const x of [14, w / 2 + 4]) { g.fillStyle = "#fbf7ec"; g.fillRect(x, 14, w / 2 - 18, h - 28); g.strokeStyle = "rgba(90,80,140,.25)"; g.lineWidth = 2; for (let y = 120; y < h - 30; y += 26) { g.beginPath(); g.moveTo(x + 18, y); g.lineTo(x + w / 2 - 36, y); g.stroke(); } }
+    g.fillStyle = "#2a1f55"; g.textAlign = "center"; g.font = "900 40px 'Playfair Display SC', Georgia, serif"; g.fillText("GUEST", w / 4 + 6, 70); g.fillText("BOOK", w * .75 - 4, 70);
+    g.fillStyle = "#9b7bff"; g.font = "600 22px Archivo, Arial, sans-serif"; g.fillText(touch ? "tap to open" : "click to open", w / 4 + 6, 104); g.fillText("every painting", w * .75 - 4, 104);
+  });
+  const book = new THREE.Mesh(new THREE.BoxGeometry(.56, .02, .4), [woodM, woodM, std({ map: bookT, roughness: .8, emissive: "#fff3c4", emissiveIntensity: .12, emissiveMap: bookT }), woodM, woodM, woodM]);
+  book.position.set(0, 1.075, 0); book.rotation.x = .35; lect.add(book);
+  book.userData = { kind: "book", label: "OPEN THE GUEST BOOK" }; clickables.push(book);
+  const board = box(.78, .24, .03, std({ color: "#2a1f55", roughness: .6 })); board.position.set(0, 1.55, -.22); lect.add(board);
+  const rod = box(.03, .4, .03, blackM); rod.position.set(0, 1.3, -.22); lect.add(rod);
+  const tag = sign("GUEST BOOK", .7, .16, "#fff1a8", "400 110px 'Press Start 2P', monospace", true); tag.position.set(0, 1.55, -.2); lect.add(tag);
+  const tag2 = tag.clone(); tag2.rotation.y = Math.PI; tag2.position.z = -.24; lect.add(tag2);
+}
+
 /* the doors are also the way out */
 doors.forEach(d => d.children[0].userData = { kind: "door", label: "EXIT TO THE STORE" });
 clickables.push(...doors.map(d => d.children[0]));
@@ -529,14 +598,28 @@ async function renderSlots() {
     setTag(s, (p.title ? "\u201c" + p.title + "\u201d  " : "") + (p.name ? "by " + p.name : "by anonymous")); s.pic.userData.label = "VIEW " + (p.title ? p.title.toUpperCase() : "PAINTING");
   });
 }
+/* which paintings this browser made (so it can delete them) */
+const MKEY = "lilacGalleryMine";
+const mine = new Set((() => { try { return JSON.parse(localStorage.getItem(MKEY) || "[]"); } catch (e) { return []; } })());
+const saveMine = () => { try { localStorage.setItem(MKEY, JSON.stringify([...mine])); } catch (e) {} };
+async function loadMine() { if (!SHARED) return; try { (await sb("gallery_mine", { p_uid: uid })).forEach(r => mine.add(r.id)); saveMine(); } catch (e) {} }
 async function postPainting(img, name, title) {
   if (SHARED) {
-    const j = await sb("gallery_add", { p_img: img, p_name: name || "", p_title: title || "", p_uid: uid });
-    if (!j || !j.ok) throw new Error((j && j.why) || "Could not hang it. Try again in a minute."); return;
+    const j = await postFn({ p_img: img, p_name: name || "", p_title: title || "", p_uid: uid });
+    if (!j.ok) throw new Error(j.why || "Could not hang it. Try again in a minute.");
+    if (j.id) { mine.add(j.id); saveMine(); } return;
   }
   const list = localList(), n = list.length ? Math.max(...list.map(p => p.n)) + 1 : 0;
-  list.push({ id: "l" + n, n, slot: n % SLOT_N, img, name, title, at: Date.now() });
+  list.push({ id: "l" + n, n, slot: n % SLOT_N, img, name, title, at: Date.now() }); mine.add("l" + n); saveMine();
   try { localStorage.setItem(LKEY, JSON.stringify(list.slice(-12))); } catch (e) { throw new Error("This browser is out of room for paintings."); }
+}
+async function deletePainting(p) {
+  if (SHARED) { const j = await sb("gallery_delete", { p_id: p.id, p_uid: uid }); if (!j || !j.ok) throw new Error("x"); mine.delete(p.id); saveMine(); return; }
+  localStorage.setItem(LKEY, JSON.stringify(localList().filter(q => q.id !== p.id))); mine.delete(p.id); saveMine();
+}
+async function bookPage(before) {
+  if (SHARED) return sb("gallery_book", { p_before: before || null, p_limit: 24 });
+  return localList().filter(p => !p.hidden).reverse();
 }
 async function reportPainting(p) {
   if (SHARED) { await sb("gallery_report", { p_id: p.id }); return; }
@@ -597,6 +680,7 @@ function act(o) {
   const u = o.userData;
   if (u.kind === "easel") openPaint();
   else if (u.kind === "door") leave(false);
+  else if (u.kind === "book") openBook();
   else if (u.kind === "dog") openView(u.d.src, u.d.title, "2026 · Photographed by Lilac Love", null);
   else if (u.kind === "slot") { const p = slots[u.i].data; if (!p) { openPaint(); return; } openView(p.img, p.title || "Untitled", (p.name ? "by " + p.name : "by anonymous") + " · 2026", p); }
 }
@@ -610,18 +694,55 @@ $("stay").onclick = () => { closeOv(); pos.z = RD / 2 - 1.3; yaw = 0; };
 $("exitBtn").addEventListener("click", e => { e.preventDefault(); leave(false); });
 
 /* ===== view overlay ===== */
-let viewing = null;
+let viewing = null, fromBook = false;
 function openView(src, title, who, p) {
   viewing = p; $("vImg").src = src; $("vTitle").textContent = title; $("vWho").textContent = who; $("vMsg").textContent = "";
-  $("vReport").hidden = !p; $("viewOv").classList.add("on"); uiOpen = true;
+  $("vReport").hidden = !p || !!p.pinned || mine.has(p.id); $("vDelete").hidden = !p || !mine.has(p.id) || !!p.pinned;
+  delete $("vReport").dataset.sure; $("vReport").textContent = "REPORT"; delete $("vDelete").dataset.sure; $("vDelete").textContent = "DELETE MY PAINTING";
+  $("bookOv").classList.remove("on"); $("viewOv").classList.add("on"); uiOpen = true;
 }
-function closeOv() { document.querySelectorAll(".ov").forEach(o => o.classList.remove("on")); uiOpen = false; for (const k in keys) keys[k] = false; }
-$("vClose").onclick = closeOv;
+function closeOv() { document.querySelectorAll(".ov").forEach(o => o.classList.remove("on")); uiOpen = false; fromBook = false; for (const k in keys) keys[k] = false; }
+$("vClose").onclick = () => { if (fromBook) { $("viewOv").classList.remove("on"); $("bookOv").classList.add("on"); } else closeOv(); };
+$("vDelete").onclick = async () => {
+  if (!viewing) return;
+  if (!$("vDelete").dataset.sure) { $("vDelete").dataset.sure = 1; $("vDelete").textContent = "TAP AGAIN TO DELETE"; return; }
+  $("vDelete").disabled = true;
+  try { await deletePainting(viewing); $("vMsg").textContent = "Deleted."; await renderSlots(); if (fromBook) await fillBook(true); setTimeout(() => $("vClose").onclick(), 900); }
+  catch (e) { $("vMsg").textContent = "Couldn't delete that. Try again."; }
+  $("vDelete").disabled = false; delete $("vDelete").dataset.sure; $("vDelete").textContent = "DELETE MY PAINTING";
+};
+/* guest book */
+let bookLast = null, bookBusy = false;
+const fmtDay = t => { try { return new Date(t).toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" }); } catch (e) { return ""; } };
+async function fillBook(reset) {
+  if (bookBusy) return; bookBusy = true;
+  const grid = $("bookGrid"); if (reset) { grid.innerHTML = ""; bookLast = null; }
+  $("bookMsg").textContent = reset ? "Opening the book…" : ""; $("bookMore").hidden = true;
+  try {
+    const rows = await bookPage(bookLast);
+    rows.forEach(p => {
+      const f = document.createElement("figure"), im = new Image(); im.src = p.img; im.alt = p.title || "Untitled"; im.loading = "lazy"; f.appendChild(im);
+      const c = document.createElement("figcaption"), b = document.createElement("b"); b.textContent = p.title || "Untitled"; c.appendChild(b);
+      c.appendChild(document.createTextNode((p.name ? "by " + p.name : "by anonymous") + " · " + fmtDay(p.at)));
+      if (p.pinned) { const t = document.createElement("span"); t.className = "pin"; t.textContent = "★ PERMANENT"; c.appendChild(document.createElement("br")); c.appendChild(t); }
+      else if (mine.has(p.id)) { const t = document.createElement("span"); t.className = "mine"; t.textContent = "YOURS"; c.appendChild(document.createElement("br")); c.appendChild(t); }
+      f.appendChild(c); f.onclick = () => { fromBook = true; openView(p.img, p.title || "Untitled", (p.name ? "by " + p.name : "by anonymous") + " · " + fmtDay(p.at), p); };
+      grid.appendChild(f);
+    });
+    if (rows.length) bookLast = rows[rows.length - 1].id;
+    $("bookMore").hidden = !SHARED || rows.length < 24;
+    $("bookMsg").textContent = grid.children.length ? "" : "No paintings yet. Be the first: use the easel!";
+  } catch (e) { $("bookMsg").textContent = "Couldn't open the book. Try again in a minute."; }
+  bookBusy = false;
+}
+function openBook() { closeOv(); $("bookOv").classList.add("on"); uiOpen = true; fillBook(true); }
+$("bookBtn").addEventListener("click", e => { e.preventDefault(); openBook(); });
+$("bookClose").onclick = closeOv; $("bookMore").onclick = () => fillBook(false);
 $("vReport").onclick = async () => {
   if (!viewing) return;
   if (!$("vReport").dataset.sure) { $("vReport").dataset.sure = 1; $("vReport").textContent = "TAP AGAIN TO REPORT"; return; }
   $("vReport").disabled = true;
-  try { await reportPainting(viewing); $("vMsg").textContent = "Thanks. It's down until we take a look."; await renderSlots(); setTimeout(closeOv, 1200); }
+  try { await reportPainting(viewing); $("vMsg").textContent = "Thanks. It's down until we take a look."; await renderSlots(); if (fromBook) await fillBook(true); setTimeout(() => $("vClose").onclick(), 1200); }
   catch (e) { $("vMsg").textContent = "Couldn't send that. Try again."; }
   $("vReport").disabled = false; delete $("vReport").dataset.sure; $("vReport").textContent = "REPORT";
 };
@@ -681,12 +802,13 @@ $("hang").onclick = async () => {
 /* ===== intro (the doors slide open and we walk in) and loop ===== */
 function resize() { R.setSize(innerWidth, innerHeight, false); cam.aspect = innerWidth / innerHeight; cam.fov = innerWidth < innerHeight ? 78 : 66; cam.updateProjectionMatrix(); }
 addEventListener("resize", resize); resize();
-const SOLID = [{ x: 0, z: -.4, hx: 5.1, hz: .15 }, { x: 0, z: -4.2, hx: 1.5, hz: .35 }, { x: 4.6, z: 3.4, hx: .35, hz: 1.5 }, { x: -7.2, z: 4.6, hx: .6, hz: .6 }];
+const SOLID = [{ x: 3.0, z: 5.3, hx: .3, hz: .3 }, { x: 0, z: -.4, hx: 5.1, hz: .15 }, { x: 0, z: -4.2, hx: 1.5, hz: .35 }, { x: 4.6, z: 3.4, hx: .35, hz: 1.5 }, { x: -7.2, z: 4.6, hx: .6, hz: .6 }];
 const ease = t => t < 0 ? 0 : t > 1 ? 1 : t * t * (3 - 2 * t);
 let introT = -1, lt = performance.now(), bob = 0, doorOpen = 0;
 function skipIntro() { if (started) return; introT = 99; }
 function finishIntro() { grabFocus();
   started = true; pos.copy(INSIDE); doorOpen = 1; $("intro").classList.add("gone");
+  { const q = new URLSearchParams(location.search); if (q.has("yaw")) yaw = +q.get("yaw"); if (q.has("z")) pos.z = +q.get("z"); if (q.has("x")) pos.x = +q.get("x"); }   /* for checking views */
   $("help").classList.add("on"); setTimeout(() => $("help").classList.remove("on"), 7000);
 }
 function loop(now) {
@@ -701,6 +823,8 @@ function loop(now) {
     pitch = .04 * (1 - walk);
     if (t > 4.4) finishIntro();
   }
+  if (started) { const near = Math.abs(pos.x) < DOOR_W / 2 + .6 && pos.z > RD / 2 - 1.7; doorOpen += ((near ? 1 : 0) - doorOpen) * Math.min(1, dt * 4); }
+  holoM.uniforms.uT.value = now / 1000;
   doors.forEach(d => { d.position.x = d.userData.closedX + d.userData.s * doorOpen * (DOOR_W / 2 - .05); });
   if (started && !uiOpen) {
     let f = 0, s = 0;
@@ -729,7 +853,7 @@ function loop(now) {
 $("cross").style.display = touch ? "block" : "none";
 requestAnimationFrame(loop);
 await Promise.race([Promise.all(dogLoads), new Promise(r => setTimeout(r, 7000))]);
-renderSlots();
+loadMine(); renderSlots();
 introT = 0;
 </script>
 </body>
