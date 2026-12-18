@@ -4,11 +4,12 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Lilac Love: featured merch</title>
-<!-- Homepage feature: the three featured garments as real 3D shapes, slowly turning.
-     Each garment is built from its own product photos: the photo's outline is "inflated" into a soft 3D shell,
-     the front photo wraps the front and the back photo wraps the back, so the mockup fabric, folds and print
-     all show as it turns. Lit with a soft key light and a red rim light. Drag to spin (desktop), swipe the row (phones).
-     Each one links to its product page. -->
+<!-- Homepage feature: the three featured garments as real 3D cloth models, slowly turning.
+     Models come from the Brock Creative tee / hoodie / sweatshirt mockup templates (3d/*.glb).
+     Each print is projected straight onto the cloth from the front and from the back, like a screen print,
+     so it follows the folds. Fabric: each template's knit normal map, plus a snow-wash mottle on the hoodie.
+     Drag to spin (desktop), swipe the row (phones). Each garment links to its product page.
+     Add ?debug=1 to see a placement grid. -->
 <style>
 @font-face{font-family:"Benzin";src:url("fonts/Benzin-ExtraBold.ttf") format("truetype");font-weight:800;font-display:swap}
 html,body{margin:0;height:100%;background:transparent;overflow:hidden;-webkit-tap-highlight-color:transparent}
@@ -22,7 +23,8 @@ body{display:flex;flex-direction:column;font-family:"Benzin",Impact,sans-serif}
   background:radial-gradient(closest-side,rgba(178,34,40,.55),rgba(178,34,40,.18) 55%,transparent 100%);filter:blur(6px);animation:pulse 4.8s ease-in-out infinite;pointer-events:none}
 .item:nth-child(2) .stage::before{animation-delay:-1.6s}.item:nth-child(3) .stage::before{animation-delay:-3.2s}
 @keyframes pulse{0%,100%{opacity:.75;transform:translate(-50%,-52%) scale(.94)}50%{opacity:1;transform:translate(-50%,-52%) scale(1.04)}}
-.stage canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+.stage canvas{position:absolute;inset:0;width:100%;height:100%;display:block;opacity:0;transition:opacity .6s ease}
+.stage canvas.on{opacity:1}
 .stage img.fb{position:absolute;inset:8%;width:84%;height:84%;object-fit:contain}
 .shadow{position:absolute;left:50%;bottom:4%;width:46%;height:5%;transform:translateX(-50%);border-radius:50%;
   background:radial-gradient(closest-side,rgba(0,0,0,.75),transparent);pointer-events:none}
@@ -49,150 +51,153 @@ body{display:flex;flex-direction:column;font-family:"Benzin",Impact,sans-serif}
   .pill{display:flex}
 }
 </style>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
 </head>
 <body>
 <div id="row"></div>
 <a class="pill" href="https://www.lilacslair.com/shop" target="_top" aria-label="Shop all Lilac Love merch"><svg viewBox="0 0 40 36" aria-hidden="true"><path d="M20 35C8 26 1 19 1 11 1 5 6 1 11 1c4 0 7 2 9 5 2-3 5-5 9-5 5 0 10 4 10 10 0 8-7 15-19 24z"/></svg><span>Shop all</span><i aria-hidden="true">&rarr;</i></a>
 <script type="module">
-import * as THREE from "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js";
+import * as THREE from "three";
+import {GLTFLoader} from "three/addons/loaders/GLTFLoader.js";
+import {MeshoptDecoder} from "three/addons/libs/meshopt_decoder.module.js";
 
-// [name, product page slug, front photo id, back photo id, start angle (deg)]
+const Q=new URLSearchParams(location.search);
+const BASE=Q.get("base")||"3d/";
+const DEBUG=Q.has("debug");
+const fallback=(id)=>`https://static.wixstatic.com/media/${id}~mv2.png/v1/fit/w_900,h_900/${id}.png`;
+
+// Prints are placed in the model's own units: cx = left/right centre, cy = height of the print's centre,
+// w = print width (height follows the artwork). Front prints are seen from the front; back prints from behind.
 const ITEMS=[
-  ["Do You Communicate? Oversized T-Shirt","do-you-communicate-oversized-t-shirt","b698ec_3ca7a0d2b05544d9ba61cbb3970749c8","b698ec_62bb3824983d4f228360ab2bf7d39b36",-35],
-  ["Couch Chair Sweatshirt","couch-chair-sweatshirt","b698ec_483a6f7bc7b74f1697f4babae9083c4c","b698ec_f5d5edf97797484e84ff45f255ac9f5d",85],
-  ["LilacLove Hoodie","lilaclove-hoodie","b698ec_a7b92689839442fca8c7eb13247d67e4","b698ec_47030abc3804496fa64bbd5e2c3c25a8",205]
+  {name:"Do You Communicate? Oversized T-Shirt",slug:"do-you-communicate-oversized-t-shirt",photo:"b698ec_3ca7a0d2b05544d9ba61cbb3970749c8",
+   model:"tee.glb",color:0x1c1c1e,rough:.93,normal:"n-tee.jpg",nRepeat:1,nScale:1.1,start:-25,
+   front:{img:"p-dyc-front.webp",cx:.5,cy:2.65,w:.62},back:{img:"p-dyc-back.webp",cx:.15,cy:1.98,w:1.5}},
+  {name:"Couch Chair Sweatshirt",slug:"couch-chair-sweatshirt",photo:"b698ec_483a6f7bc7b74f1697f4babae9083c4c",
+   model:"sweat.glb",color:0xcdc3b4,rough:.95,normal:"n-knit.jpg",nRepeat:9,nScale:.7,start:95,
+   front:{img:"p-couch-front.webp",cx:.3,cy:1.88,w:1.32},back:{img:"p-couch-back.webp",cx:.3,cy:1.88,w:1.22}},
+  {name:"LilacLove Hoodie",slug:"lilaclove-hoodie",photo:"b698ec_a7b92689839442fca8c7eb13247d67e4",
+   model:"hoodie.glb",color:0x6a6a6e,rough:.96,normal:"n-fleece.jpg",nRepeat:7,nScale:.8,wash:"wash.jpg",washRepeat:2.2,start:215,
+   front:{img:"p-hood-front.webp",cx:.17,cy:1.99,w:1.05},back:{img:"p-hood-back.webp",cx:.17,cy:1.98,w:1.35}}
 ];
-const TEX=1024;      // texture size the photos are drawn at
-const GRID=170;      // mesh resolution across the garment
-const PUFF=0.12;     // how far the cloth bulges out from the outline, per side (garment width = 1)
-const ROUND=0.2;     // how far in from the outline the bulge reaches full height (garment width = 1)
-const photo=(id)=>`https://static.wixstatic.com/media/${id}~mv2.png/v1/fit/w_${TEX},h_${TEX},q_92/${id}.png`;
 const reduce=matchMedia("(prefers-reduced-motion: reduce)").matches;
 const SPEED=reduce?0:0.42; // radians per second
 
-function loadImg(src){return new Promise((ok,bad)=>{const i=new Image();i.crossOrigin="anonymous";i.onload=()=>ok(i);i.onerror=bad;i.src=src})}
-
-// draw a photo onto a square canvas and find where the garment is (alpha bounding box)
-function analyse(img){
-  const c=document.createElement("canvas");c.width=c.height=TEX;
-  const g=c.getContext("2d");const s=Math.min(TEX/img.naturalWidth,TEX/img.naturalHeight);
-  const w=img.naturalWidth*s,h=img.naturalHeight*s;g.drawImage(img,(TEX-w)/2,(TEX-h)/2,w,h);
-  const a=g.getImageData(0,0,TEX,TEX).data;
-  let x0=TEX,y0=TEX,x1=0,y1=0;
-  for(let y=0;y<TEX;y+=2)for(let x=0;x<TEX;x+=2){if(a[(y*TEX+x)*4+3]>60){if(x<x0)x0=x;if(x>x1)x1=x;if(y<y0)y0=y;if(y>y1)y1=y}}
-  return {canvas:c,alpha:a,x0,y0,x1,y1};
+const texLoader=new THREE.TextureLoader();
+const texCache={};
+function tex(file,srgb){
+  const k=file+(srgb?"s":"l");
+  if(!texCache[k])texCache[k]=texLoader.loadAsync(BASE+file).then(t=>{if(srgb)t.colorSpace=THREE.SRGBColorSpace;t.flipY=false;t.anisotropy=8;return t});
+  return texCache[k];
 }
+const gltf=new GLTFLoader();gltf.setMeshoptDecoder(MeshoptDecoder);
 
-// distance (in grid cells) from each grid point to the garment outline.
-// Worked out on a 4x finer grid and averaged back down, so the edge of the cloth is smooth rather than stepped.
-function depthField(info,nx,ny,px0,py0,step){
-  const F=4,fnx=(nx-1)*F+1,fny=(ny-1)*F+1,fs=step/F,FN=fnx*fny;
-  const fin=new Uint8Array(FN),fd=new Float32Array(FN);
-  for(let J=0;J<fny;J++)for(let I=0;I<fnx;I++){
-    const X=Math.round(px0+I*fs),Y=Math.round(py0+J*fs);
-    const ok=X>=0&&Y>=0&&X<TEX&&Y<TEX&&info.alpha[(Y*TEX+X)*4+3]>110;
-    fin[J*fnx+I]=ok?1:0;fd[J*fnx+I]=ok?1e9:0;
+// MeshStandardMaterial plus two projected prints (front and back), an optional snow-wash mottle, darker inside of the cloth
+function clothMaterial(it,T){
+  const m=new THREE.MeshStandardMaterial({color:it.color,roughness:it.rough,metalness:0,side:THREE.DoubleSide,
+    normalMap:T.normal,normalScale:new THREE.Vector2(it.nScale,-it.nScale)});
+  T.normal.wrapS=T.normal.wrapT=THREE.RepeatWrapping;T.normal.repeat.set(it.nRepeat,it.nRepeat);
+  if(T.wash){T.wash.wrapS=T.wash.wrapT=THREE.RepeatWrapping}
+  const asp=(t)=>t.image.height/t.image.width;
+  const U={
+    uFront:{value:T.front},uBack:{value:T.back},uWash:{value:T.wash||null},uHasWash:{value:T.wash?1:0},uWashRep:{value:it.washRepeat||1},
+    uF:{value:new THREE.Vector4(it.front.cx,it.front.cy,it.front.w,it.front.w*asp(T.front))},
+    uB:{value:new THREE.Vector4(it.back.cx,it.back.cy,it.back.w,it.back.w*asp(T.back))},
+    uDebug:{value:DEBUG?1:0}
+  };
+  m.onBeforeCompile=(sh)=>{
+    Object.assign(sh.uniforms,U);
+    sh.vertexShader=sh.vertexShader.replace("#include <common>","#include <common>\nvarying vec3 vOP;varying vec3 vON;varying vec2 vUV0;")
+      .replace("#include <begin_vertex>","#include <begin_vertex>\nvOP=position;vON=normal;vUV0=uv;");
+    sh.fragmentShader=sh.fragmentShader.replace("#include <common>",`#include <common>
+varying vec3 vOP;varying vec3 vON;varying vec2 vUV0;
+uniform sampler2D uFront;uniform sampler2D uBack;uniform sampler2D uWash;uniform float uHasWash;uniform float uWashRep;
+uniform vec4 uF;uniform vec4 uB;uniform float uDebug;
+vec4 printAt(sampler2D t,vec4 P,vec2 xy){
+  vec2 q=(xy-P.xy)/P.zw+.5;
+  if(q.x<0.||q.x>1.||q.y<0.||q.y>1.)return vec4(0.);
+  vec4 c=texture2D(t,vec2(q.x,1.-q.y));
+  return c;
+}`).replace("#include <map_fragment>",`#include <map_fragment>
+{
+  float wash=1.;
+  if(uHasWash>.5){wash=texture2D(uWash,vUV0*uWashRep).r*1.1;diffuseColor.rgb*=wash;}
+  vec3 n=normalize(vON);
+  vec4 pr=vec4(0.);
+  if(gl_FrontFacing){
+    float fF=smoothstep(.05,.3,n.z),fB=smoothstep(.05,.3,-n.z);
+    if(fF>0.){vec4 c=printAt(uFront,uF,vec2(vOP.x,vOP.y));c.a*=fF;pr=c;}
+    if(fB>0.){vec4 c=printAt(uBack,uB,vec2(-vOP.x+2.*uB.x,vOP.y));c.a*=fB;pr=mix(pr,c,c.a);}
   }
-  const R2=Math.SQRT2;
-  for(let J=0;J<fny;J++)for(let I=0;I<fnx;I++){const k=J*fnx+I;if(!fin[k])continue;let v=fd[k];
-    if(I>0)v=Math.min(v,fd[k-1]+1);if(J>0)v=Math.min(v,fd[k-fnx]+1);
-    if(I>0&&J>0)v=Math.min(v,fd[k-fnx-1]+R2);if(I<fnx-1&&J>0)v=Math.min(v,fd[k-fnx+1]+R2);fd[k]=v}
-  for(let J=fny-1;J>=0;J--)for(let I=fnx-1;I>=0;I--){const k=J*fnx+I;if(!fin[k])continue;let v=fd[k];
-    if(I<fnx-1)v=Math.min(v,fd[k+1]+1);if(J<fny-1)v=Math.min(v,fd[k+fnx]+1);
-    if(I<fnx-1&&J<fny-1)v=Math.min(v,fd[k+fnx+1]+R2);if(I>0&&J<fny-1)v=Math.min(v,fd[k+fnx-1]+R2);fd[k]=v}
-  // the fine distance is measured to the centre of the first outside sample; take off half a sample
-  for(let k=0;k<FN;k++)if(fin[k])fd[k]=Math.max(0,fd[k]-.5);
-  const N=nx*ny,inside=new Uint8Array(N),d=new Float32Array(N),H=F>>1;
-  for(let j=0;j<ny;j++)for(let i=0;i<nx;i++){
-    const CI=i*F,CJ=j*F;let s2=0,n=0,any=0;
-    for(let b=-H;b<=H;b++)for(let a2=-H;a2<=H;a2++){const I=CI+a2,J=CJ+b;if(I<0||J<0||I>=fnx||J>=fny)continue;const k=J*fnx+I;s2+=fd[k];n++;any|=fin[k]}
-    d[j*nx+i]=s2/n/F;inside[j*nx+i]=any;
-  }
-  let src=d,tmp=new Float32Array(N);
-  for(let pass=0;pass<2;pass++){
-    for(let j=0;j<ny;j++)for(let i=0;i<nx;i++){const k=j*nx+i;if(!inside[k]){tmp[k]=src[k];continue}
-      let s3=0,n=0;for(let b=-1;b<=1;b++)for(let a2=-1;a2<=1;a2++){const ii=i+a2,jj=j+b;if(ii<0||jj<0||ii>=nx||jj>=ny)continue;s3+=src[jj*nx+ii];n++}
-      tmp[k]=Math.min(src[k]+.35,s3/n)}
-    const t=src;src=tmp;tmp=t;
-  }
-  return {inside,d:src};
-}
-
-// one side of the garment: a grid over the photo, pushed out by the depth field
-// sign = +1 for the front (faces the viewer), -1 for the back (mirrored, faces away)
-function shell(info,sign,scale,cx,baseY){
-  const bw=info.x1-info.x0,bh=info.y1-info.y0;
-  const step=Math.max(bw,bh)/GRID,pad=2;
-  const nx=Math.ceil(bw/step)+1+pad*2,ny=Math.ceil(bh/step)+1+pad*2;
-  const px0=info.x0-pad*step,py0=info.y0-pad*step;
-  const {inside,d}=depthField(info,nx,ny,px0,py0,step);
-  const cell=step*scale;
-  const pos=new Float32Array(nx*ny*3),uv=new Float32Array(nx*ny*2);
-  for(let j=0;j<ny;j++)for(let i=0;i<nx;i++){
-    const k=j*nx+i,X=px0+i*step,Y=py0+j*step;
-    const t=Math.min(d[k]*cell/ROUND,1);
-    const z=PUFF*Math.sqrt(Math.max(0,1-(1-t)*(1-t)));
-    let x=(X-cx)*scale;if(sign<0)x=-x;
-    pos[k*3]=x;pos[k*3+1]=(baseY-Y)*scale;pos[k*3+2]=z*sign;
-    uv[k*2]=X/TEX;uv[k*2+1]=1-Y/TEX;
-  }
-  const idx=[];
-  for(let j=0;j<ny-1;j++)for(let i=0;i<nx-1;i++){
-    const a=j*nx+i,b=a+1,c=a+nx,e=c+1;
-    if(!(inside[a]||inside[b]||inside[c]||inside[e]))continue;
-    if(sign>0)idx.push(a,c,b,b,c,e);else idx.push(a,b,c,b,e,c);
-  }
-  const geo=new THREE.BufferGeometry();
-  geo.setAttribute("position",new THREE.BufferAttribute(pos,3));
-  geo.setAttribute("uv",new THREE.BufferAttribute(uv,2));
-  geo.setIndex(idx);geo.computeVertexNormals();
-  const tex=new THREE.CanvasTexture(info.canvas);tex.colorSpace=THREE.SRGBColorSpace;tex.anisotropy=4;
-  const mat=new THREE.MeshStandardMaterial({map:tex,alphaTest:.5,roughness:.92,metalness:0,side:THREE.DoubleSide});
-  return new THREE.Mesh(geo,mat);
+  vec3 ink=pr.rgb*mix(1.,wash,.6);
+  diffuseColor.rgb=mix(diffuseColor.rgb,ink,pr.a*.97);
+  if(!gl_FrontFacing)diffuseColor.rgb*=.45;
+  if(uDebug>.5){vec2 g=abs(fract(vOP.xy*4.)-.5);float l=step(.47,max(g.x,g.y));vec2 g2=abs(fract(vOP.xy)-.5);float l2=step(.485,max(g2.x,g2.y));
+    diffuseColor.rgb=mix(diffuseColor.rgb,vec3(0.,1.,.3),l*.5);diffuseColor.rgb=mix(diffuseColor.rgb,vec3(1.,1.,0.),l2);}
+}`);
+  };
+  return m;
 }
 
 const row=document.getElementById("row");
 const spinners=[];
 
 for(const it of ITEMS){
-  const a=document.createElement("a");a.className="item";a.href="https://www.lilacslair.com/product-page/"+it[1];a.target="_top";a.setAttribute("aria-label",it[0]);
+  const a=document.createElement("a");a.className="item";a.href="https://www.lilacslair.com/product-page/"+it.slug;a.target="_top";a.setAttribute("aria-label",it.name);
   const st=document.createElement("div");st.className="stage";
   const sh=document.createElement("div");sh.className="shadow";st.appendChild(sh);
-  const n=document.createElement("div");n.className="name";n.textContent=it[0];
+  const n=document.createElement("div");n.className="name";n.textContent=it.name;
   a.appendChild(st);a.appendChild(n);row.appendChild(a);
-  const s={a,st,sh,ang:it[4]*Math.PI/180,vel:0,drag:null,moved:false,ready:false,visible:true,phase:Math.random()*6};
+  const s={a,st,sh,ang:it.start*Math.PI/180,vel:0,drag:null,moved:false,ready:false,visible:true,phase:Math.random()*6};
   spinners.push(s);
-  build(s,it).catch(e=>{console.warn(e);const f=new Image();f.className="fb";f.alt="";f.src=photo(it[2]);st.appendChild(f)});
+  build(s,it).catch(e=>{console.warn(e);const f=new Image();f.className="fb";f.alt="";f.src=fallback(it.photo);st.appendChild(f)});
 }
 
 async function build(s,it){
-  const [fi,bi]=await Promise.all([loadImg(photo(it[2])),loadImg(photo(it[3]))]);
-  const F=analyse(fi),B=analyse(bi);
-  const scale=1/(F.x1-F.x0);                 // garment width = 1 world unit
-  // both photos share a hem line and a centre line, so the two sides line up
-  const front=shell(F,1,scale,(F.x0+F.x1)/2,F.y1);
-  const back=shell(B,-1,scale,(B.x0+B.x1)/2,B.y1);
-  const hgt=Math.max(F.y1-F.y0,B.y1-B.y0)*scale;
-  const garment=new THREE.Group();garment.add(front,back);garment.position.y=-hgt/2;
-  const pivot=new THREE.Group();pivot.add(garment);
+  const [g,normal,front,back,wash]=await Promise.all([gltf.loadAsync(BASE+it.model),tex(it.normal,false),tex(it.front.img,true),tex(it.back.img,true),it.wash?tex(it.wash,false):null]);
+  const T={normal:normal.clone(),front,back,wash:wash?wash.clone():null};T.normal.needsUpdate=true;if(T.wash)T.wash.needsUpdate=true;
+  const mat=clothMaterial(it,T);
+  const root=g.scene;root.updateMatrixWorld(true);
+  // the compressed models keep positions in a scaled-down space with the real size in the node transform:
+  // bake that transform into plain float positions/normals so the print coordinates are in the model's real units
+  const meshes=[];root.traverse(o=>{if(o.isMesh)meshes.push(o)});
+  for(const o of meshes){
+    const geo=o.geometry;
+    for(const k of ["position","normal"]){const a=geo.attributes[k];if(!a)continue;const f=new Float32Array(a.count*3);
+      for(let i=0;i<a.count;i++){f[i*3]=a.getX(i);f[i*3+1]=a.getY(i);f[i*3+2]=a.getZ(i)}geo.setAttribute(k,new THREE.BufferAttribute(f,3))}
+    geo.applyMatrix4(o.matrixWorld);
+    o.position.set(0,0,0);o.quaternion.identity();o.scale.set(1,1,1);o.removeFromParent();root.add(o);o.material=mat;
+  }
+  root.children.slice().forEach(c=>{if(!c.isMesh)root.remove(c)});root.updateMatrixWorld(true);
+  // centre on the collar line, sit the hem at the bottom
+  const box=new THREE.Box3().setFromObject(root),size=box.getSize(new THREE.Vector3());
+  const midX=it.front.cx,midZ=(box.min.z+box.max.z)/2;
+  root.position.set(-midX,-(box.min.y+box.max.y)/2,-midZ);
+  const pivot=new THREE.Group();pivot.add(root);
+  // bounding radius around the turning axis, so the garment never clips as it turns
+  let rad=0;root.updateMatrixWorld(true);root.traverse(o=>{if(!o.isMesh)return;const p=o.geometry.attributes.position,v=new THREE.Vector3();
+    for(let i=0;i<p.count;i+=7){v.fromBufferAttribute(p,i).applyMatrix4(o.matrixWorld);rad=Math.max(rad,Math.hypot(v.x,v.z))}});
+  const hgt=size.y;
 
   const scene=new THREE.Scene();scene.add(pivot);
-  scene.add(new THREE.HemisphereLight(0xffffff,0x332226,1.15));
-  const key=new THREE.DirectionalLight(0xffffff,1.35);key.position.set(-1.6,1.8,2.6);scene.add(key);
-  const fill=new THREE.DirectionalLight(0xffeeee,.45);fill.position.set(2,.4,1.2);scene.add(fill);
-  const rim=new THREE.DirectionalLight(0xff2a33,3.2);rim.position.set(.6,.9,-2.4);scene.add(rim);
-  const rim2=new THREE.DirectionalLight(0xff2a33,1.8);rim2.position.set(-2.2,.2,-1.4);scene.add(rim2);
+  scene.add(new THREE.HemisphereLight(0xffffff,0x2a1a1c,1.25));
+  const key=new THREE.DirectionalLight(0xffffff,2.1);key.position.set(-1.6,2.2,2.8);scene.add(key);
+  const fill=new THREE.DirectionalLight(0xffeeee,.6);fill.position.set(2.2,.3,1.6);scene.add(fill);
+  const rim=new THREE.DirectionalLight(0xff2a33,3.4);rim.position.set(.8,1,-2.6);scene.add(rim);
+  const rim2=new THREE.DirectionalLight(0xff2a33,2);rim2.position.set(-2.4,.2,-1.3);scene.add(rim2);
 
-  const cam=new THREE.PerspectiveCamera(26,1,.1,50);
+  const cam=new THREE.PerspectiveCamera(24,1,.1,100);
   const canvas=document.createElement("canvas");s.st.insertBefore(canvas,s.sh);
   const ren=new THREE.WebGLRenderer({canvas,alpha:true,antialias:true,powerPreference:"high-performance"});
   ren.setPixelRatio(Math.min(devicePixelRatio||1,2));ren.outputColorSpace=THREE.SRGBColorSpace;ren.setClearColor(0x000000,0);
+  ren.toneMapping=THREE.ACESFilmicToneMapping;ren.toneMappingExposure=1.05;
 
   const fit=()=>{const w=s.st.clientWidth||1,h=s.st.clientHeight||1;ren.setSize(w,h,false);cam.aspect=w/h;
-    const needH=Math.max(hgt*1.04,1.04/cam.aspect);const dist=needH/2/Math.tan(cam.fov*Math.PI/360);
-    cam.position.set(0,hgt*.04,dist);cam.lookAt(0,0,0);cam.updateProjectionMatrix()};
+    const needH=Math.max(hgt*1.06,(rad*2*1.02)/cam.aspect);const dist=needH/2/Math.tan(cam.fov*Math.PI/360)+rad*.5;
+    cam.position.set(0,hgt*.03,dist);cam.lookAt(0,0,0);cam.updateProjectionMatrix()};
   fit();new ResizeObserver(fit).observe(s.st);
   Object.assign(s,{scene,cam,ren,pivot,ready:true});
+  ren.compile(scene,cam);
+  requestAnimationFrame(()=>canvas.classList.add("on"));
   try{new IntersectionObserver(e=>{s.visible=e[0].isIntersecting}).observe(s.st)}catch(e){}
 }
 
@@ -206,6 +211,8 @@ for(const s of spinners){
   s.a.addEventListener("click",ev=>{if(s.moved){ev.preventDefault();s.moved=false}});
 }
 
+// ?a=deg freezes every garment at that angle (for checking placement)
+const FREEZE=Q.has("a")?Number(Q.get("a"))*Math.PI/180:null;
 let last=performance.now();
 document.addEventListener("visibilitychange",()=>{if(!document.hidden)last=performance.now()});
 function frame(now){
@@ -214,12 +221,12 @@ function frame(now){
   for(const s of spinners){
     if(!s.drag){s.vel+=(0-s.vel)*Math.min(1,dt*2.2);s.ang+=(SPEED+s.vel)*dt}
     if(!s.ready||!s.visible)continue;
-    s.pivot.rotation.y=s.ang;
-    s.pivot.rotation.x=-.04+Math.sin(t*.9+s.phase)*.025;
-    s.pivot.position.y=Math.sin(t*1.3+s.phase)*.025;   // gentle float
-    s.sh.style.transform=`translateX(-50%) scaleX(${(.82+.18*Math.abs(Math.cos(s.ang))).toFixed(3)})`;
+    s.pivot.rotation.y=FREEZE!==null?FREEZE:s.ang;
+    s.pivot.position.y=FREEZE!==null?0:Math.sin(t*1.3+s.phase)*.03;   // gentle float
+    s.sh.style.transform=`translateX(-50%) scaleX(${(.82+.18*Math.abs(Math.cos(s.pivot.rotation.y))).toFixed(3)})`;
     s.ren.render(s.scene,s.cam);
   }
+  window.__ready=spinners.every(s=>s.ready);
 }
 requestAnimationFrame(frame);
 </script>
