@@ -301,12 +301,16 @@ function carLot(maxW) {
   el("rect", { x: 146, y: 84, width: 284, height: 12, rx: 3, fill: "#2c3378" }, s);
   el("rect", { x: 152, y: 96, width: 272, height: 4, fill: "#ffe27a", opacity: .6 }, s);
   /* glowing marquee sign on the roof */
-  el("rect", { x: 196, y: 76, width: 4, height: 10, fill: "#2c3378" }, s); el("rect", { x: 376, y: 76, width: 4, height: 10, fill: "#2c3378" }, s);
-  el("rect", { x: 176, y: 22, width: 224, height: 56, rx: 10, fill: "#1d1546", stroke: "#ffe27a", "stroke-width": 3 }, s);
+  el("rect", { x: 186, y: 74, width: 4, height: 12, fill: "#2c3378" }, s); el("rect", { x: 386, y: 74, width: 4, height: 12, fill: "#2c3378" }, s);
+  el("rect", { x: 148, y: 26, width: 280, height: 50, rx: 8, fill: "#1d1546" }, s);
+  el("rect", { x: 160, y: 34, width: 256, height: 34, rx: 3, fill: "#f6f5fb" }, s);
+  el("rect", { x: 160, y: 64, width: 256, height: 4, fill: "#cfcde6" }, s);
   let bi = 0;
-  for (let x = 188; x <= 388; x += 12.5) for (const y of [30, 70]) el("circle", { cx: x, cy: y, r: 2.2, class: "bulb", style: `animation-delay:${-(bi++ % 2) * .6}s` }, s);
-  const t1 = el("text", { x: 288, y: 50, "text-anchor": "middle", "font-family": "'Great Vibes', cursive", "font-size": 22, fill: "#ffb3ee", filter: "url(#gl)" }, s); t1.textContent = "Lilac Love\u2019s";
-  const t2 = el("text", { x: 288, y: 65, "text-anchor": "middle", "font-family": "'Press Start 2P', monospace", "font-size": 10, fill: "#fff1a8", filter: "url(#gl)", "letter-spacing": 1 }, s); t2.textContent = "LUXURY LOT";
+  for (let x = 156; x <= 421; x += 13.2) for (const y of [30, 72]) el("circle", { cx: x, cy: y, r: 2.1, class: "bulb", style: `animation-delay:${-(bi++ % 2) * .6}s` }, s);
+  for (const x of [153, 423]) for (const y of [42, 51, 60]) el("circle", { cx: x, cy: y, r: 2.1, class: "bulb", style: `animation-delay:${-(bi++ % 2) * .6}s` }, s);
+  const lt = el("text", { x: 288, y: 59, "text-anchor": "middle", fill: "#2a2742" }, s);   /* the Luxury Lot logo */
+  const t1 = el("tspan", { "font-family": "'Great Vibes', cursive", "font-size": 36 }, lt); t1.textContent = "L";
+  const t2 = el("tspan", { "font-family": "Cinzel, Georgia, serif", "font-weight": 700, "font-size": 15.5, dx: -2 }, lt); t2.textContent = "ILAC LOVE\u2019S LUXURY LOT";
   /* upper windows: a row of small lit panes */
   const pc = ["#ffe9bd", "#f7cdf6", "#bfe9ff"];
   for (let c = 0; c < 8; c++) { const x = 166 + c * 32; el("rect", { x, y: 106, width: 22, height: 14, fill: "#1d1546", stroke: "#2c3378", "stroke-width": 2 }, s); el("rect", { x: x + 2, y: 108, width: 18, height: 10, fill: pc[(c * 2) % 3], opacity: .75, class: "win", style: `--d:${R(6, 14).toFixed(1)}s;--dl:${-R(0, 9).toFixed(1)}s` }, s); }
@@ -339,13 +343,19 @@ function carLot(maxW) {
   const bc = ["#ff3a44", "#ffe27a", "#3a86ff", "#8dff9a", "#ff8fe0"];
   el("path", { d: "M28 76 Q90 112 152 92", fill: "none", stroke: "#4f519c", "stroke-width": 1.5 }, s);
   for (let i = 0; i < 9; i++) { const u = i / 8, x = 28 + u * 124, y = (1 - u) * (1 - u) * 76 + 2 * (1 - u) * u * 112 + u * u * 92 - 2; el("path", { d: `M${x - 5} ${y} L${x + 5} ${y} L${x} ${y + 10} Z`, fill: bc[i % 5], class: "flag", style: `animation-delay:${-i * .2}s` }, s); }
-  /* inflatable tube guy */
-  const tg = el("g", { class: "tube" }, s);
-  el("rect", { x: 120, y: 150, width: 14, height: 70, rx: 7, fill: "#ff8a5c" }, tg);
-  el("circle", { cx: 127, cy: 146, r: 8, fill: "#ff8a5c" }, tg);
-  el("rect", { x: 124, y: 143, width: 2, height: 2, fill: "#1d1546" }, tg); el("rect", { x: 129, y: 143, width: 2, height: 2, fill: "#1d1546" }, tg);
-  el("rect", { class: "arm", x: 132, y: 160, width: 24, height: 6, rx: 3, fill: "#ff8a5c" }, tg);
-  el("rect", { class: "arm", x: 98, y: 160, width: 24, height: 6, rx: 3, fill: "#ff8a5c", style: "animation-direction:alternate-reverse;transform-origin:100% 50%" }, tg);
+  /* inflatable tube guy, in pixels like the cars (outlined, flat colours) */
+  const tg = el("g", { class: "tube" }, s), q = 2, ink2 = "#1d1546", px = (g2, x, y, w2, h2, f) => el("rect", { x: 117 + x * q, y: 132 + y * q, width: w2 * q, height: h2 * q, fill: f }, g2);
+  px(tg, 3, 0, 1, 2, "#ffe27a"); px(tg, 5, -1, 1, 3, "#ffe27a"); px(tg, 7, 0, 1, 2, "#ffe27a"); px(tg, 9, 1, 1, 2, "#ffe27a");   /* hair tufts */
+  px(tg, 2, 2, 9, 1, ink2); px(tg, 1, 3, 11, 9, ink2); px(tg, 2, 3, 9, 8, "#ff8a5c"); px(tg, 2, 3, 9, 1, "#ffb08f");               /* head */
+  px(tg, 4, 6, 2, 2, "#ffffff"); px(tg, 8, 6, 2, 2, "#ffffff"); px(tg, 5, 7, 1, 1, ink2); px(tg, 9, 7, 1, 1, ink2);              /* googly eyes */
+  px(tg, 5, 9, 4, 1, ink2); px(tg, 4, 8, 1, 1, ink2); px(tg, 9, 8, 1, 1, ink2);                                                    /* grin */
+  px(tg, 2, 12, 9, 33, ink2); px(tg, 3, 12, 7, 32, "#ff8a5c"); px(tg, 8, 12, 2, 32, "#f06a3e"); px(tg, 3, 12, 1, 32, "#ffb08f");  /* body */
+  for (let k = 0; k < 4; k++) px(tg, 3, 18 + k * 7, 7, 2, k % 2 ? "#ffe27a" : "#7ef7ff");                                           /* stripes */
+  px(tg, 1, 44, 11, 1, ink2); px(tg, 0, 43, 13, 1, "#4f519c");                                                                     /* fan base */
+  for (const [side, st] of [[1, ""], [-1, "animation-direction:alternate-reverse;transform-origin:100% 50%"]]) {
+    const ar = el("g", { class: "arm", style: st }, tg), x0 = side > 0 ? 10 : -9;
+    px(ar, x0, 14, 12, 4, ink2); px(ar, x0 + (side > 0 ? 0 : 1), 15, 11, 2, "#ff8a5c"); px(ar, x0 + (side > 0 ? 9 : 1), 15, 2, 2, "#ffe27a");
+  }
   /* the stock out front, drawn like the cars on the road but well loved: rust, a dent, cracked glass,
      a mismatched door, a hanging bumper, a smashed back window and a flat */
   const U = 3, GY = 233;
@@ -356,10 +366,24 @@ function carLot(maxW) {
   return s;
 }
 function tree(w, h) {
-  const s = el("svg", { viewBox: `0 0 ${w} ${h}`, width: w, height: h, class: "fill", "aria-hidden": "true" });
-  el("rect", { x: w / 2 - 4, y: h * .5, width: 8, height: h * .5, fill: "#4b3f6e" }, s);
-  for (const [x, y, r, c] of [[.5, .3, .32, "#5f8f8f"], [.3, .45, .26, "#6fa39a"], [.7, .45, .26, "#5b8a86"], [.5, .5, .26, "#7ab0a2"]]) el("circle", { cx: w * x, cy: h * y, r: w * r, fill: c }, s);
+  /* a pixel tree like the cars: round canopy on a grid, outlined, lit from the top left */
+  const s = el("svg", { viewBox: `0 0 ${w} ${h}`, width: w, height: h, class: "fill", "aria-hidden": "true", "shape-rendering": "crispEdges" });
+  const u = 4, cols = Math.floor(w / u), rows = Math.floor(h / u), ink = "#1d1546", cx = cols / 2, top = 1;
+  const blobs = [[cx, top + 6.5, 6.2], [cx - 3.6, top + 10, 4.6], [cx + 3.6, top + 10, 4.6], [cx, top + 11.5, 4.8]];
+  const inC = (c, r) => blobs.some(([bx, by, br]) => (c + .5 - bx) ** 2 + (r + .5 - by) ** 2 <= br * br);
+  const cBot = Math.ceil(top + 16.5), trunkX = Math.floor(cx) - 1;
   el("ellipse", { cx: w / 2, cy: h - 3, rx: w * .36, ry: 4, fill: "#000", opacity: .15 }, s);
+  el("rect", { x: (trunkX - 1) * u, y: (cBot - 2) * u, width: 4 * u, height: h - (cBot - 2) * u - u, fill: ink }, s);
+  el("rect", { x: trunkX * u, y: (cBot - 2) * u, width: 2 * u, height: h - (cBot - 2) * u - u, fill: "#4b3f6e" }, s);
+  el("rect", { x: trunkX * u, y: (cBot - 2) * u, width: u, height: h - (cBot - 2) * u - u, fill: "#5e5186" }, s);
+  el("rect", { x: (trunkX - 2) * u, y: h - 2 * u, width: 6 * u, height: u, fill: ink }, s);
+  for (let r = 0; r < Math.min(rows, cBot + 2); r++) for (let c = 0; c < cols; c++) {
+    if (!inC(c, r)) continue;
+    const edge = !inC(c - 1, r) || !inC(c + 1, r) || !inC(c, r - 1) || !inC(c, r + 1);
+    let f = ink;
+    if (!edge) { const l = (cx - c) * .5 + (top + 8 - r) * .7 + ((c * 7 + r * 13) % 5 === 0 ? -1.5 : 0); f = l > 3 ? "#9ccfbd" : l > .5 ? "#7ab0a2" : l > -2.5 ? "#5f8f8f" : "#4b7676"; }
+    el("rect", { x: c * u, y: r * u, width: u, height: u, fill: f }, s);
+  }
   return s;
 }
 /* both "ENTER" labels sit at the same height, just above the taller of the two buildings */
