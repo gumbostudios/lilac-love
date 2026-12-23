@@ -583,10 +583,13 @@ clickables.push(...doors.map(d => d.children[0]));
 const uid = (() => { try { let u = localStorage.getItem("lilacUid"); if (!u) { u = Math.random().toString(36).slice(2) + Date.now().toString(36); localStorage.setItem("lilacUid", u); } return u; } catch (e) { return "anon" + Math.random(); } })();
 const LKEY = "lilacGalleryLocal";
 const localList = () => { try { return JSON.parse(localStorage.getItem(LKEY) || "[]"); } catch (e) { return []; } };
-async function fetchSlots() {
-  if (SHARED) { try { const rows = await sb("gallery_slots"), out = Array(SLOT_N).fill(null); rows.forEach(p => { out[p.slot] = p; }); return out; } catch (e) {} }
-  const list = localList().filter(p => !p.hidden), out = Array(SLOT_N).fill(null);
-  list.forEach(p => { out[p.slot] = p; }); return out;
+async function fetchSlots() {   /* filled spots pack into reading order: top row left to right, then the bottom row */
+  let rows = null;
+  if (SHARED) { try { rows = await sb("gallery_slots"); } catch (e) {} }
+  if (!rows) rows = localList().filter(p => !p.hidden);
+  const byId = p => { const n = parseInt(String(p.id).replace(/\D/g, ""), 10); return isNaN(n) ? 0 : n; };
+  const filled = rows.filter(Boolean).sort((a, b) => byId(a) - byId(b) || (a.at || 0) - (b.at || 0)).slice(-SLOT_N);
+  const out = Array(SLOT_N).fill(null); filled.forEach((p, i) => { out[i] = p; }); return out;
 }
 function setTag(s, text) { const g = s.tag.c.getContext("2d"); g.clearRect(0, 0, 512, 64); if (text) { g.fillStyle = "rgba(42,31,85,.85)"; g.fillRect(56, 6, 400, 52); g.fillStyle = "#fff7c6"; let fs = 28; g.font = `700 ${fs}px Georgia, serif`; while (g.measureText(text).width > 380 && fs > 14) { fs -= 2; g.font = `700 ${fs}px Georgia, serif`; } g.textAlign = "center"; g.fillText(text, 256, 40); } s.tag.t.needsUpdate = true; }
 async function renderSlots() {
