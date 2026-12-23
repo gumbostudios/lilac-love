@@ -482,28 +482,47 @@ function layout() {
   /* skyline, drawn once; lit windows flicker by redrawing a few at a time */
   skyline = $("bgFar"); skyline.width = W; skyline.height = HT; wins = [];
   let rowCtx = skyline.getContext("2d");
+  /* one skyline row: buildings of very different heights and widths (a few tall landmarks stick up), each with a
+     shaded side wall, a lit edge, and rooftop details (setbacks, spires, water tanks) so the city has depth */
+  const mix = (c, k) => { const n = parseInt(c.slice(1), 16), f = v => Math.max(0, Math.min(255, Math.round(v * k))); return "rgb(" + f(n >> 16) + "," + f((n >> 8) & 255) + "," + f(n & 255) + ")"; };
   const row = (base, hmin, hmax, wmin, wmax, col, wcol, lit, alpha) => {
     let x = -20;
-    const s = rowCtx;
-    while (x < W + 20) {
-      const w = R(wmin, wmax), h = R(hmin, hmax), top = base - h;
-      s.globalAlpha = alpha; s.fillStyle = col; s.fillRect(Math.round(x), Math.round(top), Math.round(w), Math.round(HT - top));
-      if (rnd() < .3) s.fillRect(Math.round(x + w * .3), Math.round(top - R(8, 22)), Math.round(w * .2), 30);
-      const ws = Math.max(5, Math.round(w / 12)), wh = Math.round(ws * 1.3);
-      for (let yy = top + 10; yy < base + 140; yy += wh + 7) for (let xx = x + 7; xx < x + w - ws - 4; xx += ws + 6) {
+    const s = rowCtx, side = mix(col, .8), edge = mix(col, 1.12), roof = mix(col, .72);
+    const box = (x0, y0, w0, h0) => { s.fillStyle = col; s.fillRect(Math.round(x0), Math.round(y0), Math.round(w0), Math.round(h0));
+      const sw = Math.max(4, Math.round(w0 * .16)); s.fillStyle = side; s.fillRect(Math.round(x0 + w0 - sw), Math.round(y0), sw, Math.round(h0));
+      s.fillStyle = edge; s.fillRect(Math.round(x0), Math.round(y0), 2, Math.round(h0)); s.fillStyle = roof; s.fillRect(Math.round(x0), Math.round(y0), Math.round(w0), 3); return sw; };
+    const wins_ = (x0, y0, w0, sw, yEnd) => {
+      const ws = Math.max(4, Math.round(w0 / 13)), wh = Math.round(ws * 1.35);
+      for (let yy = y0 + 9; yy < yEnd; yy += wh + 6) for (let xx = x0 + 6; xx < x0 + w0 - sw - ws - 3; xx += ws + 5) {
         const on = rnd() < lit, wc = wcol[Math.floor(R(0, wcol.length))];
         const wd = { x: Math.round(xx), y: Math.round(yy), w: ws, h: wh, on, c: wc, off: col, a: alpha };
         wd.s = s; drawWin(s, wd); if (on && rnd() < .5) wins.push(wd);
       }
-      x += w + R(0, 6);
+    };
+    while (x < W + 20) {
+      const moonZone = Math.abs(x + 40 - W / 2) < moonR * 1.25;   /* keep the moon and logo clear */
+      const big = !moonZone && rnd() < .16, w = big ? R(wmin * .8, wmax * .9) : R(wmin * .6, wmax * 1.15);
+      let h = big ? R(hmax * 1.12, hmax * 1.38) : hmin + (hmax - hmin) * Math.pow(rnd(), 1.5);
+      if (moonZone) h *= .62;
+      const top = Math.max(base - h, HS * .42);
+      s.globalAlpha = alpha;
+      const sw = box(x, top, w, HT - top);
+      wins_(x, top, w, sw, base + 140);
+      /* rooftop: a setback tier, a spire, or a water tank */
+      const r = rnd();
+      if (big || r < .3) { const tw = w * R(.45, .65), th = R(18, 46), tx = x + (w - tw) * R(.2, .6); const sw2 = box(tx, top - th, tw, th); wins_(tx, top - th, tw, sw2, top - 6);
+        if (big) { s.fillStyle = side; const sx = tx + tw * .5 - 1.5; s.fillRect(Math.round(sx), Math.round(top - th - R(24, 48)), 3, 60); } }
+      else if (r < .45) { s.fillStyle = roof; const tx = x + w * R(.2, .6); s.fillRect(Math.round(tx), Math.round(top - 12), 14, 10); s.fillRect(Math.round(tx + 2), Math.round(top - 2), 2, 3); s.fillRect(Math.round(tx + 10), Math.round(top - 2), 2, 3); }
+      else if (r < .55) { s.fillStyle = roof; s.fillRect(Math.round(x + w * .7), Math.round(top - R(14, 30)), 2, 30); }
+      x += w + (rnd() < .35 ? R(4, 18) : R(-6, 2));
     }
     s.globalAlpha = 1;
   };
-  row(HS - 10, 70, 210, 46, 110, "#b1b0f2", ["#e9e3ff", "#f6d9f7"], .35, .9);
+  row(HS - 10, 50, 220, 40, 110, "#b1b0f2", ["#e9e3ff", "#f6d9f7"], .35, .9);
   skyFar = skyline; skyline = $("bgNear"); skyline.width = W; skyline.height = HT;
   const s2 = skyline.getContext("2d"); rowCtx = s2;
-  row(HS + 70, 80, 200, 60, 140, "#7d80cf", ["#ffe8c2", "#f7cdf6", "#fff4d6"], .45, 1);
-  row(HS + 170, 110, 280, 70, 160, "#6a6cbe", ["#ffe2b0", "#ffd2f2"], .5, 1);
+  row(HS + 70, 50, 210, 50, 140, "#7d80cf", ["#ffe8c2", "#f7cdf6", "#fff4d6"], .45, 1);
+  row(HS + 170, 70, 270, 60, 160, "#6a6cbe", ["#ffe2b0", "#ffd2f2"], .5, 1);
   /* fog between rows */
   const s = rowCtx; const fog = s.createLinearGradient(0, HS - 140, 0, HS + 200); fog.addColorStop(0, "rgba(220,205,250,0)"); fog.addColorStop(.45, "rgba(220,205,250,.3)"); fog.addColorStop(1, "rgba(220,205,250,0)");
   s.fillStyle = fog; s.fillRect(0, HS - 140, W, 340);
