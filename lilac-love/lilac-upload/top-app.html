@@ -255,7 +255,7 @@ function apartment(w, h) {
 }
 
 /* used car lot between the arcade and the gallery, under a big pole sign with the Luxury Lot logo */
-document.head.insertAdjacentHTML("beforeend", "<style>.tube{transform-box:fill-box;transform-origin:50% 100%;animation:tube 1.3s ease-in-out infinite}.tube .arm{transform-box:fill-box;transform-origin:0 50%;animation:arm .65s ease-in-out infinite alternate}@keyframes tube{0%,100%{transform:skewX(0)}25%{transform:skewX(-12deg) scaleY(.94)}50%{transform:skewX(8deg)}75%{transform:skewX(-4deg) scaleY(.98)}}@keyframes arm{from{transform:rotate(-35deg)}to{transform:rotate(40deg)}}.flag{animation:flag 1.6s ease-in-out infinite alternate;transform-box:fill-box;transform-origin:50% 0}@keyframes flag{to{transform:skewX(14deg)}}@media (prefers-reduced-motion:reduce){.tube,.tube .arm,.flag{animation:none}}.lot .hood{transition:transform .35s cubic-bezier(.3,1.6,.5,1)}.lot .bay{opacity:0;transition:opacity .2s}.lot.boil .hood{transform:rotate(58deg)}.lot.boil .bay{opacity:1}.lot .smoke{opacity:0;transform-box:fill-box;transform-origin:50% 50%}.lot.boil .smoke{animation:smoke 2.5s ease-out infinite}@keyframes smoke{0%{opacity:0;transform:translate(0,0) scale(.6)}15%{opacity:.85}100%{opacity:0;transform:translate(var(--sx),-60px) scale(3.2)}}@media (prefers-reduced-motion:reduce){.lot.boil .smoke{animation:none;opacity:.5}}</style>");
+document.head.insertAdjacentHTML("beforeend", "<style>.tube{transform-box:fill-box;transform-origin:50% 100%;animation:tube 1.3s ease-in-out infinite}.tube .arm{transform-box:fill-box;transform-origin:0 50%;animation:arm .65s ease-in-out infinite alternate}@keyframes tube{0%,100%{transform:skewX(0)}25%{transform:skewX(-12deg) scaleY(.94)}50%{transform:skewX(8deg)}75%{transform:skewX(-4deg) scaleY(.98)}}@keyframes arm{from{transform:rotate(-35deg)}to{transform:rotate(40deg)}}.flag{animation:flag 1.6s ease-in-out infinite alternate;transform-box:fill-box;transform-origin:50% 0}@keyframes flag{to{transform:skewX(14deg)}}@media (prefers-reduced-motion:reduce){.tube,.tube .arm,.flag{animation:none}}.tube{transition:transform .35s}.tube.hold,.tube.hold .arm{animation:none!important}.tube.lean{transform:skewX(-16deg)}.lot .hood{transition:transform .35s cubic-bezier(.3,1.6,.5,1)}.lot .bay{opacity:0;transition:opacity .2s}.lot.boil .hood{transform:rotate(58deg)}.lot.boil .bay{opacity:1}.lot .smoke{opacity:0;transform-box:fill-box;transform-origin:50% 50%}.lot.boil .smoke{animation:smoke 2.5s ease-out infinite}@keyframes smoke{0%{opacity:0;transform:translate(0,0) scale(.6)}15%{opacity:.85}100%{opacity:0;transform:translate(var(--sx),-60px) scale(3.2)}}@media (prefers-reduced-motion:reduce){.lot.boil .smoke{animation:none;opacity:.5}}</style>");
 /* every so often the red car blows a gasket: hood pops, smoke pours out for ~8 s */
 (function boil() { const on = () => document.querySelectorAll(".lot").forEach(l => l.classList.add("boil")), off = () => document.querySelectorAll(".lot").forEach(l => l.classList.remove("boil"));
   const cyc = () => { on(); setTimeout(off, 8000); setTimeout(cyc, 8000 + 9000 + Math.random() * 8000); }; setTimeout(cyc, 4000); })();
@@ -1385,18 +1385,25 @@ function drawFront(g, dt) {
 /* ---------- the green helicopter ----------
    It sits on a rooftop on the right. Every few minutes it flies down, hooks the white car off the lot and tries to
    make off with it; the inflatable tube guy fires a rocket at it, the car drops back into its spot with a crash, and
-   the smoking helicopter circles and dives into one of the buildings at the back. A while later a new one flies in
-   and lands on the roof. ?heli=1 starts the first run after 2 s. */
+   the smoking helicopter circles and dives into one of the buildings at the back. It happens once, a few seconds
+   after the page loads; parked, it sits behind the low clouds. ?heli=1 starts it after 2 s. */
 const heliC = document.createElement("canvas"); heliC.setAttribute("aria-hidden", "true");
 heliC.style.cssText = "position:absolute;left:0;top:0;width:100%;pointer-events:none;z-index:5";
 document.body.appendChild(heliC);
 const hX = heliC.getContext("2d");
+const heliB = document.createElement("canvas"); heliB.setAttribute("aria-hidden", "true");   /* parked: under the low clouds */
+heliB.style.cssText = "position:absolute;left:0;top:0;width:100%;pointer-events:none";
+$("bgFront").before(heliB);
+const hB = heliB.getContext("2d");
 let H = null, HP = [], heliDirty = true;
-const HELI_FIRST = new URLSearchParams(location.search).get("heli") ? 2 : 14;
+const HELI_FIRST = new URLSearchParams(location.search).get("heli") ? 2 : 6;
 const eio = u => { u = Math.max(0, Math.min(1, u)); return u < .5 ? 2 * u * u : 1 - (-2 * u + 2) ** 2 / 2; };
 function heliLayout() {
+  if (H && H.done) return;   /* it only happens once per visit */
   heliC.width = Math.round(W * DPR); heliC.height = Math.round(HT * DPR); heliC.style.height = HT + "px";
+  heliB.width = heliC.width; heliB.height = heliC.height; heliB.style.height = HT + "px";
   if (H && H.carEl) H.carEl.style.visibility = "";
+  if (window.LOTTUBE) window.LOTTUBE.classList.remove("hold", "lean");
   H = null; HP = []; heliDirty = true; hX.setTransform(1, 0, 0, 1, 0, 0); hX.clearRect(0, 0, heliC.width, heliC.height);
   const lot = document.querySelector(".lot"), car = window.LOTCAR, tube = window.LOTTUBE;
   if (W <= 700 || !lot || !car || !tube || !lot.isConnected || !lot.getBoundingClientRect().width) return;
@@ -1414,7 +1421,8 @@ function heliLayout() {
   const vb = [bb.x - pd, bb.y - pd, bb.width + 2 * pd, bb.height + 2 * pd];
   const img = new Image(); img.src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="${vb.join(" ")}" width="${Math.ceil(vb[2] * k * 2)}" height="${Math.ceil(vb[3] * k * 2)}">${car.outerHTML}</svg>`);
   const cw = vb[2] * k, ch = vb[3] * k, cx = X(cr.left) - pd * k + cw / 2, cy = Y(cr.top) - pd * k;
-  const tr = tube.getBoundingClientRect(), lotTop = Y(lot.getBoundingClientRect().top);
+  const tr = tube.getBoundingClientRect(), lr = lot.getBoundingClientRect(), lotTop = Y(lr.top), lk = lr.width / 440;
+  const lp = (sx, sy) => ({ x: X(lr.left) + sx * lk, y: lotTop + sy * lk });
   /* where it crashes: a building in the front skyline row, left of the lot, clear of the street */
   let tgt = null;
   for (const b of BLDS) { const bx = b.x + b.w / 2; if (b.base !== HS + 170 || b.w < 50 || bx < W * .14 || bx > W * .58 || b.top > lotTop - 90) continue; const d = Math.abs(bx - W * .32); if (!tgt || d < tgt.d) tgt = { x: bx, y: b.top + Math.min(44, (lotTop - 40 - b.top) * .45), d }; }
@@ -1422,7 +1430,8 @@ function heliLayout() {
   const s = Math.min(1.15, Math.max(.8, W / 1500));
   H = { st: "park", t: 0, next: HELI_FIRST, s, pad: { x: pad.x + pad.w / 2, y: pad.top - 12 * 2 * s }, x: pad.x + pad.w / 2, y: pad.top - 12 * 2 * s,
         dir: -1, tilt: 0, yaw: 0, sc: 1, rotor: 0, rph: 0, show: 1, smoke: 0,
-        carEl: car, img, cw, ch, home: { x: cx, y: cy }, car: null, tube: { x: X(tr.left + tr.width / 2), y: Y(tr.top) + 14 }, tgt, rocket: null };
+        carEl: car, img, cw, ch, home: { x: cx, y: cy }, car: null, tube: { x: X(tr.left + tr.width / 2), y: Y(tr.top) + 14 }, tgt, rocket: null,
+        tubeEl: tube, lk, grip: lp(130, 163), wallX: lp(152, 0).x, baz: null };
   drawHeli(0);
 }
 function heliSprite(g, x, y, s, dir, tilt, yaw, sc, rph, rotor) {
@@ -1447,6 +1456,16 @@ function heliSprite(g, x, y, s, dir, tilt, yaw, sc, rph, rotor) {
   if (rotor > .3) { g.globalAlpha = .2 * rotor; g.fillStyle = "#e9f8ff"; g.beginPath(); g.ellipse(2 * q, -11.6 * q, Lb, 1.6 * q, 0, 0, 6.283); g.fill(); g.globalAlpha = 1; }
   g.fillStyle = ink; g.fillRect(2 * q - Lb * Math.abs(c), -12.4 * q, 2 * Lb * Math.abs(c) + .1, 1.5 * q);
   g.fillStyle = "#3d3778"; g.fillRect(1 * q, -13 * q, 2 * q, 2 * q);
+  g.restore();
+}
+function bazookaSprite(g, x, y, ang, k) {
+  /* an olive pixel bazooka, muzzle along +x, centred on (x, y) */
+  g.save(); g.translate(x, y); g.rotate(ang); if (Math.cos(ang) < 0) g.scale(1, -1);
+  const r = (x0, y0, w, h, f) => { g.fillStyle = f; g.fillRect(x0 * k, y0 * k, w * k, h * k); }, ink = "#1d1546";
+  r(-25, -5.5, 50, 11, ink); r(-3, 3, 6, 8, ink); r(4, -8, 6, 4, ink);
+  r(-24, -4.5, 48, 9, "#6f8f42"); r(-24, 1.5, 48, 3, "#4f6a2c"); r(-24, -4.5, 48, 1.5, "#9bbb63");
+  r(18, -4.5, 6, 9, "#4f6a2c"); r(-24, -4.5, 4, 9, "#4f6a2c"); r(-12, -4.5, 3, 9, "#ff3a44");
+  r(-2, 4, 4, 6, "#4f6a2c"); r(5, -7, 4, 2.5, "#3d3778");
   g.restore();
 }
 function rocketSprite(g, x, y, ang) {
@@ -1483,10 +1502,9 @@ function drawHeli(dt) {
       break;
     }
     case "lower": { const y0 = h.home.y - 12 * q - 44 * s - 40, y1 = h.home.y - 12 * q - 44 * s; h.y = y0 + (y1 - y0) * eio(h.t / 1); h.tilt *= .9;
-      if (h.t > 1.1) { h.carEl.style.visibility = "hidden"; h.car = { x: h.home.x, y: h.home.y, sw: 0, vy: 0, on: 1 }; puff(h.home.x, h.home.y + h.ch * .85, 6, "dust", 40); go("escape"); h.from = { x: h.x, y: h.y }; } break; }
+      if (h.t > 1.1) { h.carEl.style.visibility = "hidden"; h.car = { x: h.home.x, y: h.home.y, sw: 0, vy: 0, on: 1 }; puff(h.home.x, h.home.y + h.ch * .85, 6, "dust", 40); go("escape"); h.from = { x: h.x, y: h.y }; h.baz = { t: 0, a: Math.PI, fired: 0 }; h.tubeEl.classList.add("hold", "lean"); } break; }
     case "escape": {
       const u = eio(h.t / 2.8); h.x = h.from.x - 80 * s * u; h.y = h.from.y - 260 * s * u + Math.sin(h.t * 5) * 2; h.tilt = .12 * Math.sin(h.t * 2);
-      if (h.t > 1.5 && !h.rocket && !h.hitDone) { h.rocket = { x: h.tube.x, y: h.tube.y, ang: Math.atan2(h.y - 60 - h.tube.y, h.x - h.tube.x) }; puff(h.tube.x, h.tube.y + 6, 8, "smoke", 50); }
       break;
     }
     case "spinout": {
@@ -1503,17 +1521,32 @@ function drawHeli(dt) {
       break;
     }
     case "gone":
-      if (h.t < 16 && Math.random() < dt * 9) HP.push({ x: h.tgt.x + (Math.random() - .5) * 10, y: h.tgt.y, vx: 6 + Math.random() * 8, vy: -26 - Math.random() * 16, g: 0, r: 4, gr: 9, life: 0, max: 3.2, c: Math.random() < .5 ? "#6f6a94" : "#8a84ad", glow: h.t < 6 });
-      if (h.t > 75) { go("return"); h.smoke = 0; h.show = 1; h.sc = 1; h.yaw = 0; h.dir = -1; h.rotor = 1; h.x = W + 120; h.y = h.pad.y - 140; h.from = { x: h.x, y: h.y }; }
+      /* the crash smoke thins out and stops after a few seconds */
+      if (h.t < 7 && Math.random() < dt * 10 * (1 - h.t / 7)) HP.push({ x: h.tgt.x + (Math.random() - .5) * 10, y: h.tgt.y, vx: 6 + Math.random() * 8, vy: -26 - Math.random() * 16, g: 0, r: 4, gr: 9, life: 0, max: 3.2, c: Math.random() < .5 ? "#6f6a94" : "#8a84ad", glow: h.t < 6 });
+      if (h.t > 6 && !HP.length) { go("done"); h.done = 1; }
       break;
-    case "return": {
-      const u = eio(h.t / 4.5); h.x = h.from.x + (h.pad.x - h.from.x) * u; h.y = h.from.y + (h.pad.y - h.from.y) * (u * u); h.tilt = h.dir * .2 * (1 - u);
-      if (h.t > 4.5) { h.x = h.pad.x; h.y = h.pad.y; h.tilt = 0; go("park"); h.next = 120 + Math.random() * 60; }
-      break;
-    }
+    case "done": return;
   }
   if (h.st !== "park" || h.rotor > 0) h.rph += dt * (4 + 26 * h.rotor);
   if (h.smoke && h.show && Math.random() < dt * 30) HP.push({ x: h.x - h.dir * 20 * s, y: h.y - 4 * s, vx: (Math.random() - .5) * 20, vy: -18, g: 0, r: 3 * h.sc, gr: 12, life: 0, max: 1.4, c: Math.random() < .5 ? "#6f6a94" : "#a5a0c4" });
+  /* the tube guy leans over, pulls a bazooka out from behind the showroom, aims, fires, and puts it back */
+  const B = h.baz;
+  if (B) {
+    B.t += dt; const lk = h.lk, aim = Math.atan2(h.y - h.grip.y, h.x - h.grip.x);
+    const turn = (to, k) => { let d = to - B.a; while (d > Math.PI) d -= 6.283; while (d < -Math.PI) d += 6.283; B.a += d * Math.min(1, dt * k); };
+    if (B.t < 1) B.slide = 1 - eio((B.t - .45) / .55);
+    else if (B.t < 2.6) { B.slide = 0; if (B.t > 1) h.tubeEl.classList.remove("lean"); turn(aim, 9); }
+    else if (B.t < 3) turn(Math.PI, 9);
+    else B.slide = eio((B.t - 3) / .5);
+    if (B.t > 1.55 && !B.fired) {
+      B.fired = 1; B.kick = 1; const gx = h.grip.x + Math.abs(Math.sin(B.a)) * 10 * lk, mx = gx + Math.cos(B.a) * 26 * lk, my = h.grip.y + Math.sin(B.a) * 26 * lk;
+      h.rocket = { x: mx, y: my, ang: B.a }; puff(mx, my, 5, "fire", 30);
+      puff(gx - Math.cos(B.a) * 26 * lk, h.grip.y - Math.sin(B.a) * 26 * lk, 10, "smoke", 45);
+    }
+    B.kick = (B.kick || 0) * Math.exp(-dt * 6);
+    B.px = h.grip.x + (1 - B.slide) * Math.abs(Math.sin(B.a)) * 10 * lk; B.py = h.grip.y;   /* on his shoulder, beside the head */
+    if (B.t > 3.6) { h.baz = null; h.tubeEl.classList.remove("hold", "lean"); }
+  }
   /* the rocket homes in on the helicopter */
   const R0 = h.rocket;
   if (R0) {
@@ -1545,17 +1578,26 @@ function drawHeli(dt) {
   /* draw (a parked helicopter is drawn once) */
   if (h.st === "park" && h.rotor === 0 && !HP.length && !heliDirty) return;
   heliDirty = false;
+  const back = h.st === "park" || h.st === "spin";
+  if (back || h.onBack) { hB.setTransform(DPR, 0, 0, DPR, 0, 0); hB.clearRect(0, 0, W, HT); h.onBack = 0; }
+  if (back) { heliSprite(hB, h.x, h.y, s, h.dir, h.tilt, h.yaw, h.sc, h.rph, h.rotor); h.onBack = 1; }
   const g = hX; g.setTransform(DPR, 0, 0, DPR, 0, 0); g.clearRect(0, 0, W, HT);
   for (const p of HP) { const a = 1 - p.life / p.max; g.globalAlpha = Math.max(0, a) * (p.sq ? 1 : .8); g.fillStyle = p.c;
     if (p.sq) g.fillRect(p.x - p.r, p.y - p.r, p.r * 2, p.r * 2); else { g.beginPath(); g.arc(p.x, p.y, p.r, 0, 6.283); g.fill(); } }
   g.globalAlpha = 1;
-  if (h.st === "gone" && h.t < 8) { g.globalAlpha = .5 * (1 - h.t / 8) * (.75 + .25 * Math.sin(h.t * 3)); g.fillStyle = "#ff8a5c"; g.beginPath(); g.arc(h.tgt.x, h.tgt.y + 4, 9, 0, 6.283); g.fill(); g.globalAlpha = 1; }
+  if (h.st === "gone" && h.t < 5) { g.globalAlpha = .5 * (1 - h.t / 5) * (.75 + .25 * Math.sin(h.t * 3)); g.fillStyle = "#ff8a5c"; g.beginPath(); g.arc(h.tgt.x, h.tgt.y + 4, 9, 0, 6.283); g.fill(); g.globalAlpha = 1; }
   if (c && h.img.complete) {
     if (!c.fall) { const k = { x: h.x, y: h.y + 12 * q }; g.strokeStyle = "#1d1546"; g.lineWidth = 1.5; g.beginPath(); g.moveTo(k.x, k.y); g.lineTo(c.x + Math.sin(c.sw) * 6, c.y + 2); g.stroke(); }
     g.save(); g.translate(c.x, c.y + 2); g.rotate(c.sw); g.drawImage(h.img, -h.cw / 2, -2, h.cw, h.ch); g.restore();
   }
+  if (h.baz) {
+    const B = h.baz, lk = h.lk, rec = (B.kick || 0) * 6 * lk;   /* slide 1 = tucked behind the showroom wall; rec = recoil */
+    const bx = (B.px || h.grip.x) + B.slide * 48 * lk - Math.cos(B.a) * rec, by = h.grip.y - Math.sin(B.a) * rec;
+    g.save(); if (B.slide > 0) { g.beginPath(); g.rect(0, 0, h.wallX, HT); g.clip(); }
+    bazookaSprite(g, bx, by, B.a, lk); g.restore();
+  }
   if (h.rocket) rocketSprite(g, h.rocket.x, h.rocket.y, h.rocket.ang);
-  if (h.show) heliSprite(g, h.x, h.y, s, h.dir, h.tilt, h.yaw, h.sc, h.rph, h.rotor);
+  if (h.show && !back) heliSprite(g, h.x, h.y, s, h.dir, h.tilt, h.yaw, h.sc, h.rph, h.rotor);
 }
 /* ---------- loop: only runs while a part is on screen ---------- */
 let vis = { bg: true, fire: true, cars: true }, raf = 0, lastMs = 0;
