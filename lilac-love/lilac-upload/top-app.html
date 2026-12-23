@@ -344,7 +344,7 @@ function carLot(maxW) {
   el("path", { d: "M28 76 Q90 112 152 92", fill: "none", stroke: "#4f519c", "stroke-width": 1.5 }, s);
   for (let i = 0; i < 9; i++) { const u = i / 8, x = 28 + u * 124, y = (1 - u) * (1 - u) * 76 + 2 * (1 - u) * u * 112 + u * u * 92 - 2; el("path", { d: `M${x - 5} ${y} L${x + 5} ${y} L${x} ${y + 10} Z`, fill: bc[i % 5], class: "flag", style: `animation-delay:${-i * .2}s` }, s); }
   /* inflatable tube guy, in pixels like the cars (outlined, flat colours) */
-  const tg = el("g", { class: "tube" }, s), q = 2, ink2 = "#1d1546", px = (g2, x, y, w2, h2, f) => el("rect", { x: 117 + x * q, y: 132 + y * q, width: w2 * q, height: h2 * q, fill: f }, g2);
+  const tg = el("g", { class: "tube" }, s); window.LOTTUBE = tg; const q = 2, ink2 = "#1d1546", px = (g2, x, y, w2, h2, f) => el("rect", { x: 117 + x * q, y: 132 + y * q, width: w2 * q, height: h2 * q, fill: f }, g2);
   px(tg, 3, 0, 1, 2, "#ffe27a"); px(tg, 5, -1, 1, 3, "#ffe27a"); px(tg, 7, 0, 1, 2, "#ffe27a"); px(tg, 9, 1, 1, 2, "#ffe27a");   /* hair tufts */
   px(tg, 2, 2, 9, 1, ink2); px(tg, 1, 3, 11, 9, ink2); px(tg, 2, 3, 9, 8, "#ff8a5c"); px(tg, 2, 3, 9, 1, "#ffb08f");               /* head */
   px(tg, 4, 6, 2, 2, "#ffffff"); px(tg, 8, 6, 2, 2, "#ffffff"); px(tg, 5, 7, 1, 1, ink2); px(tg, 9, 7, 1, 1, ink2);              /* googly eyes */
@@ -360,7 +360,7 @@ function carLot(maxW) {
      a mismatched door, a hanging bumper, a smashed back window and a flat */
   const U = 3, GY = 233;
   pcar(s, 30, GY, U, "#ff3a44", { boil: 1, cracked: 1, rust: [[3, 5, 1.2], [21, 6, 1], [17, 4.6, .8]], noHub: 1 });
-  pcar(s, 150, GY, U, "#f6f3ff", { door: "#7ef7ff", bumper: 1, dent: 1, rust: [[5, 6, 1], [22, 5, 1.2]] });
+  window.LOTCAR = pcar(s, 150, GY, U, "#f6f3ff", { door: "#7ef7ff", bumper: 1, dent: 1, rust: [[5, 6, 1], [22, 5, 1.2]] });
   pcar(s, 350, GY, U, "#7ef7ff", { smashed: 1, flat: 1, tilt: `rotate(-2.5 ${350 + 13 * U} ${GY})`, rust: [[2, 5, 1], [10, 6.2, 1.2], [20, 5, .9]] });
   for (const [gx, gy] of [[392, 236], [400, 238], [407, 235], [396, 240]]) el("rect", { x: gx, y: gy, width: 2, height: 1.5, fill: "#bfe9ff", transform: `rotate(30 ${gx} ${gy})` }, s);
   return s;
@@ -427,6 +427,7 @@ const LOWGPU = (() => { try { const c = document.createElement("canvas"), gl = c
   || /[?&]lowgpu=1/.test(location.search);
 if (LOWGPU) document.documentElement.classList.add("lowgpu");
 const bg = $("bg"), bx = bg.getContext("2d"), logo = $("logo"), bgMid = $("bgMid"), skyMx = bgMid.getContext("2d"), bgFront = $("bgFront"), skyFx = bgFront.getContext("2d");
+let SPIRE_KEEP = {}, SPIRES = {}, BLDS = [];
 let skyFar, W = 0, HS = 0, HT = 0, DPR = 1, skyG, starList = [], sparkles = [], layers = [], skyline, wins = [], moonC, moonR = 0;
 function cloudSprite(w, h, base, hi, sh) {
   /* puffy cumulus: a soft rounded base with big round puffs on top, lit from above */
@@ -486,7 +487,8 @@ function layout() {
      shaded side wall, a lit edge, and rooftop details (setbacks, spires, water tanks) so the city has depth */
   const mix = (c, k) => { const n = parseInt(c.slice(1), 16), f = v => Math.max(0, Math.min(255, Math.round(v * k))); return "rgb(" + f(n >> 16) + "," + f((n >> 8) & 255) + "," + f(n & 255) + ")"; };
   const row = (base, hmin, hmax, wmin, wmax, col, wcol, lit, alpha) => {
-    let x = -20;
+    let x = -20, si = 0;
+    const keep = SPIRE_KEEP[base] == null ? -1 : SPIRE_KEEP[base], found = (SPIRES[base] = []);
     const s = rowCtx, side = mix(col, .8), edge = mix(col, 1.12), roof = mix(col, .72);
     const box = (x0, y0, w0, h0) => { s.fillStyle = col; s.fillRect(Math.round(x0), Math.round(y0), Math.round(w0), Math.round(h0));
       const sw = Math.max(4, Math.round(w0 * .16)); s.fillStyle = side; s.fillRect(Math.round(x0 + w0 - sw), Math.round(y0), sw, Math.round(h0));
@@ -511,13 +513,20 @@ function layout() {
       /* rooftop: a setback tier, a spire, or a water tank */
       const r = rnd();
       if (big || r < .3) { const tw = w * R(.45, .65), th = R(18, 46), tx = x + (w - tw) * R(.2, .6); const sw2 = box(tx, top - th, tw, th); wins_(tx, top - th, tw, sw2, top - 6);
-        if (big) { s.fillStyle = side; const sx = tx + tw * .5 - 1.5; s.fillRect(Math.round(sx), Math.round(top - th - R(24, 48)), 3, 60); } }
+        if (big) { s.fillStyle = side; const sx = tx + tw * .5 - 1.5, sy = Math.round(top - th - R(24, 48)); found.push(sx); if (si++ === keep) s.fillRect(Math.round(sx), sy, 3, 60); } }
       else if (r < .45) { s.fillStyle = roof; const tx = x + w * R(.2, .6); s.fillRect(Math.round(tx), Math.round(top - 12), 14, 10); s.fillRect(Math.round(tx + 2), Math.round(top - 2), 2, 3); s.fillRect(Math.round(tx + 10), Math.round(top - 2), 2, 3); }
-      else if (r < .55) { s.fillStyle = roof; s.fillRect(Math.round(x + w * .7), Math.round(top - R(14, 30)), 2, 30); }
+      else if (r < .55) R(14, 30);   /* (small antennas removed; keeps the layout the same) */
+      BLDS.push({ x, w, top, base, flat: !big && !(r < .55) });
       x += w + (rnd() < .35 ? R(4, 18) : R(-6, 2));
     }
     s.globalAlpha = 1;
   };
+  /* only one spire per row is kept (the ones nearest these spots); a dry run first finds where each row's spires land */
+  const seed0 = seed, rc0 = rowCtx, wins0 = wins; SPIRE_KEEP = {}; SPIRES = {}; BLDS = []; rowCtx = document.createElement("canvas").getContext("2d"); wins = [];
+  const ROWS = () => { row(HS - 10, 50, 220, 40, 110, "#b1b0f2", ["#e9e3ff", "#f6d9f7"], .35, .9); row(HS + 70, 50, 210, 50, 140, "#7d80cf", ["#ffe8c2", "#f7cdf6", "#fff4d6"], .45, 1); row(HS + 170, 70, 270, 60, 160, "#6a6cbe", ["#ffe2b0", "#ffd2f2"], .5, 1); };
+  ROWS();
+  for (const [b, f] of [[HS - 10, .676], [HS + 70, .258], [HS + 170, .062]]) { const xs = SPIRES[b] || []; let bi = -1, bd = 1e9; xs.forEach((sx, i) => { const d = Math.abs(sx - f * W); if (d < bd) { bd = d; bi = i; } }); SPIRE_KEEP[b] = bi; }
+  seed = seed0; rowCtx = rc0; wins = wins0; BLDS = [];
   row(HS - 10, 50, 220, 40, 110, "#b1b0f2", ["#e9e3ff", "#f6d9f7"], .35, .9);
   skyFar = skyline; skyline = $("bgNear"); skyline.width = W; skyline.height = HT;
   const s2 = skyline.getContext("2d"); rowCtx = s2;
@@ -527,7 +536,7 @@ function layout() {
   const s = rowCtx; const fog = s.createLinearGradient(0, HS - 140, 0, HS + 200); fog.addColorStop(0, "rgba(220,205,250,0)"); fog.addColorStop(.45, "rgba(220,205,250,.3)"); fog.addColorStop(1, "rgba(220,205,250,0)");
   s.fillStyle = fog; s.fillRect(0, HS - 140, W, 340);
   logo.style.top = (HS * .44 + moonR * .1) + "px"; logo.style.left = (W / 2 + moonR * .08) + "px";   /* set once per resize, not every frame */
-  towers(); drawSoil(); buildRow(); fireLayout(); carsLayout(); ufoLayout(); alignTags(); sceneLayout(); antsLayout();
+  towers(); drawSoil(); buildRow(); fireLayout(); carsLayout(); ufoLayout(); alignTags(); sceneLayout(); antsLayout(); heliLayout();
 }
 /* the two towers are drawn each frame (not baked into the skyline) so they can dodge the pink plane:
    every few minutes (first right as the page loads) a pink plane heads for them; they bend away from each other, the plane
@@ -1373,6 +1382,181 @@ function drawFront(g, dt) {
   for (const a of ACT.filter(a => !a.gone && a.y >= fy - .01).sort((p, q) => p.y - q.y)) drawActor(g, a, dt);
 }
 
+/* ---------- the green helicopter ----------
+   It sits on a rooftop on the right. Every few minutes it flies down, hooks the white car off the lot and tries to
+   make off with it; the inflatable tube guy fires a rocket at it, the car drops back into its spot with a crash, and
+   the smoking helicopter circles and dives into one of the buildings at the back. A while later a new one flies in
+   and lands on the roof. ?heli=1 starts the first run after 2 s. */
+const heliC = document.createElement("canvas"); heliC.setAttribute("aria-hidden", "true");
+heliC.style.cssText = "position:absolute;left:0;top:0;width:100%;pointer-events:none;z-index:5";
+document.body.appendChild(heliC);
+const hX = heliC.getContext("2d");
+let H = null, HP = [], heliDirty = true;
+const HELI_FIRST = new URLSearchParams(location.search).get("heli") ? 2 : 14;
+const eio = u => { u = Math.max(0, Math.min(1, u)); return u < .5 ? 2 * u * u : 1 - (-2 * u + 2) ** 2 / 2; };
+function heliLayout() {
+  heliC.width = Math.round(W * DPR); heliC.height = Math.round(HT * DPR); heliC.style.height = HT + "px";
+  if (H && H.carEl) H.carEl.style.visibility = "";
+  H = null; HP = []; heliDirty = true; hX.setTransform(1, 0, 0, 1, 0, 0); hX.clearRect(0, 0, heliC.width, heliC.height);
+  const lot = document.querySelector(".lot"), car = window.LOTCAR, tube = window.LOTTUBE;
+  if (W <= 700 || !lot || !car || !tube || !lot.isConnected || !lot.getBoundingClientRect().width) return;
+  const base = heliC.getBoundingClientRect(), Y = r => r - base.top, X = r => r - base.left;
+  const gal = $("gallery"), bbx = gal.querySelector(".bb"), galTop = Y(Math.min(gal.getBoundingClientRect().top, bbx ? bbx.getBoundingClientRect().top : 1e9));
+  /* the helipad: the highest flat roof on the right that is clear of the gallery */
+  let pad = null;
+  for (const [minW, minX, clear] of [[58, .62, 60], [46, .55, 30], [40, .5, 0]]) {
+    for (const b of BLDS) { const cx = b.x + b.w / 2; if (!b.flat || b.base <= HS || b.w < minW || cx < W * minX || cx > W - 46 || b.top > galTop - clear) continue; if (!pad || b.top < pad.top) pad = b; }
+    if (pad) break;
+  }
+  if (!pad) return;
+  /* the white car: an image of it, so it can be lifted off the lot */
+  const cr = car.getBoundingClientRect(), bb = car.getBBox(), k = cr.width / bb.width, pd = 4;
+  const vb = [bb.x - pd, bb.y - pd, bb.width + 2 * pd, bb.height + 2 * pd];
+  const img = new Image(); img.src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="${vb.join(" ")}" width="${Math.ceil(vb[2] * k * 2)}" height="${Math.ceil(vb[3] * k * 2)}">${car.outerHTML}</svg>`);
+  const cw = vb[2] * k, ch = vb[3] * k, cx = X(cr.left) - pd * k + cw / 2, cy = Y(cr.top) - pd * k;
+  const tr = tube.getBoundingClientRect(), lotTop = Y(lot.getBoundingClientRect().top);
+  /* where it crashes: a building in the front skyline row, left of the lot, clear of the street */
+  let tgt = null;
+  for (const b of BLDS) { const bx = b.x + b.w / 2; if (b.base !== HS + 170 || b.w < 50 || bx < W * .14 || bx > W * .58 || b.top > lotTop - 90) continue; const d = Math.abs(bx - W * .32); if (!tgt || d < tgt.d) tgt = { x: bx, y: b.top + Math.min(44, (lotTop - 40 - b.top) * .45), d }; }
+  if (!tgt) tgt = { x: W * .3, y: lotTop - 90 };
+  const s = Math.min(1.15, Math.max(.8, W / 1500));
+  H = { st: "park", t: 0, next: HELI_FIRST, s, pad: { x: pad.x + pad.w / 2, y: pad.top - 12 * 2 * s }, x: pad.x + pad.w / 2, y: pad.top - 12 * 2 * s,
+        dir: -1, tilt: 0, yaw: 0, sc: 1, rotor: 0, rph: 0, show: 1, smoke: 0,
+        carEl: car, img, cw, ch, home: { x: cx, y: cy }, car: null, tube: { x: X(tr.left + tr.width / 2), y: Y(tr.top) + 14 }, tgt, rocket: null };
+  drawHeli(0);
+}
+function heliSprite(g, x, y, s, dir, tilt, yaw, sc, rph, rotor) {
+  const q = 2 * s * sc; g.save(); g.translate(x, y); g.rotate(tilt); g.scale(dir * Math.max(.12, Math.abs(Math.cos(yaw))) * (Math.cos(yaw) < 0 ? -1 : 1), 1);
+  const ink = "#1d1546", G = "#4fc46e", D = "#2f8f4e", L = "#8be39f";
+  const r = (x0, y0, w, h, f) => { g.fillStyle = f; g.fillRect(x0 * q, y0 * q, w * q, h * q); };
+  const parts = [[-9, -5, 22, 10], [-6, -8, 16, 3], [-7, 5, 18, 2], [13, -4, 3, 8], [-28, -4, 19, 4], [-31, -11, 5, 10]];
+  for (const [a, b, w, h] of parts) r(a - 1, b - 1, w + 2, h + 2, ink);
+  r(-5, 7, 1.2, 4, ink); r(7, 7, 1.2, 4, ink); r(-10, 11, 24, 1.2, ink); r(14, 10, 2, 1.2, ink); r(1, -11, 2, 3, ink);   /* skids and mast */
+  for (const [a, b, w, h] of parts) r(a, b, w, h, G);
+  r(-9, 2, 22, 3, D); r(-7, 5, 18, 2, D); r(-28, -2, 19, 2, D); r(-31, -4, 5, 3, D);
+  r(-6, -8, 16, 1, L); r(-9, -5, 4, 1, L); r(-28, -4, 19, 1, L);
+  r(6, -6, 7, 6, "#bfe9ff"); r(13, -3, 3, 4, "#bfe9ff"); r(7, -6, 4, 1, "#e9f8ff");
+  r(-1, -5, 1, 8, D); r(-6, -3, 4, 3, "#bfe9ff");
+  r(-24, -3, 2, 2, "#ffe27a"); r(-19, -3, 2, 2, "#ffe27a");
+  /* tail rotor */
+  g.save(); g.translate(-28.5 * q, -9 * q);
+  if (rotor > .3) { g.globalAlpha = .28 * rotor; g.fillStyle = "#e9f8ff"; g.beginPath(); g.arc(0, 0, 5 * q, 0, 6.283); g.fill(); g.globalAlpha = 1; }
+  g.rotate(rph * 1.7); g.fillStyle = ink; g.fillRect(-5 * q, -.6 * q, 10 * q, 1.2 * q); g.restore();
+  /* main rotor: one long blade seen edge-on, its length swinging as it turns */
+  const Lb = 31 * q, c = Math.cos(rph);
+  if (rotor > .3) { g.globalAlpha = .2 * rotor; g.fillStyle = "#e9f8ff"; g.beginPath(); g.ellipse(2 * q, -11.6 * q, Lb, 1.6 * q, 0, 0, 6.283); g.fill(); g.globalAlpha = 1; }
+  g.fillStyle = ink; g.fillRect(2 * q - Lb * Math.abs(c), -12.4 * q, 2 * Lb * Math.abs(c) + .1, 1.5 * q);
+  g.fillStyle = "#3d3778"; g.fillRect(1 * q, -13 * q, 2 * q, 2 * q);
+  g.restore();
+}
+function rocketSprite(g, x, y, ang) {
+  g.save(); g.translate(x, y); g.rotate(ang);
+  g.fillStyle = "#1d1546"; g.fillRect(-11, -4, 22, 8); g.fillStyle = "#f6f3ff"; g.fillRect(-10, -3, 16, 6); g.fillStyle = "#ff3a44"; g.fillRect(6, -3, 5, 6); g.fillRect(-10, -5, 4, 10);
+  g.fillStyle = Math.random() < .5 ? "#ffe27a" : "#ff8a5c"; g.fillRect(-17, -2.5, 7, 5);
+  g.restore();
+}
+function puff(x, y, n, kind, spread) {
+  for (let i = 0; i < n; i++) {
+    const a = Math.random() * 6.283, v = Math.random() * (spread || 60);
+    const fire = kind === "fire", dust = kind === "dust", bit = kind === "bit";
+    HP.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - (dust ? 20 : bit ? 160 : 10), g: bit ? 600 : 0, r: bit ? 2 : fire ? 4 + Math.random() * 8 : 5 + Math.random() * 7, gr: bit ? 0 : fire ? 26 : dust ? 14 : 18,
+      life: 0, max: bit ? .9 : fire ? .45 + Math.random() * .4 : 1.2 + Math.random() * 1.2, sq: bit,
+      c: bit ? ["#bfe9ff", "#f6f3ff", "#7ef7ff"][i % 3] : fire ? ["#ffe27a", "#ff8a5c", "#ff3a44"][i % 3] : dust ? "#cfc9f2" : ["#8a84ad", "#6f6a94", "#a5a0c4"][i % 3] });
+  }
+}
+function drawHeli(dt) {
+  if (!H) return;
+  const h = H, s = h.s, q = 2 * s;
+  h.t += dt;
+  const go = st => { h.st = st; h.t = 0; };
+  /* the car hangs on a 44px line under the skids */
+  const hook = () => ({ x: h.x, y: h.y + 12 * q + 44 * s });
+  switch (h.st) {
+    case "park": h.rotor = Math.max(0, h.rotor - dt); if (h.t > h.next) { go("spin"); h.hitDone = 0; h.smoke = 0; h.from = { x: h.x, y: h.y }; } break;
+    case "spin": h.rotor = Math.min(1, h.t / 1.2); if (h.t > 1.3) { go("toCar"); h.from = { x: h.x, y: h.y }; } break;
+    case "toCar": {
+      const A = h.from, B = { x: h.home.x, y: h.home.y - 12 * q - 44 * s - 40 }, D = Math.max(2.2, Math.min(3.8, Math.hypot(B.x - A.x, B.y - A.y) / 260)), u = eio(h.t / D);
+      const C = { x: (A.x + B.x) / 2, y: Math.min(A.y, B.y) - 110 };
+      const nx = (1 - u) ** 2 * A.x + 2 * (1 - u) * u * C.x + u * u * B.x, ny = (1 - u) ** 2 * A.y + 2 * (1 - u) * u * C.y + u * u * B.y;
+      h.tilt = h.dir * Math.min(.3, Math.abs(nx - h.x) / Math.max(dt, .001) * .0016); h.x = nx; h.y = ny;
+      if (h.t > D) go("lower");
+      break;
+    }
+    case "lower": { const y0 = h.home.y - 12 * q - 44 * s - 40, y1 = h.home.y - 12 * q - 44 * s; h.y = y0 + (y1 - y0) * eio(h.t / 1); h.tilt *= .9;
+      if (h.t > 1.1) { h.carEl.style.visibility = "hidden"; h.car = { x: h.home.x, y: h.home.y, sw: 0, vy: 0, on: 1 }; puff(h.home.x, h.home.y + h.ch * .85, 6, "dust", 40); go("escape"); h.from = { x: h.x, y: h.y }; } break; }
+    case "escape": {
+      const u = eio(h.t / 2.8); h.x = h.from.x - 80 * s * u; h.y = h.from.y - 260 * s * u + Math.sin(h.t * 5) * 2; h.tilt = .12 * Math.sin(h.t * 2);
+      if (h.t > 1.5 && !h.rocket && !h.hitDone) { h.rocket = { x: h.tube.x, y: h.tube.y, ang: Math.atan2(h.y - 60 - h.tube.y, h.x - h.tube.x) }; puff(h.tube.x, h.tube.y + 6, 8, "smoke", 50); }
+      break;
+    }
+    case "spinout": {
+      /* a lurching loop with smoke pouring out, then a dive into the building at the back */
+      const u = Math.min(1, h.t / 3.2), a = h.a0 + u * 7.4;
+      h.x = h.c0.x + Math.cos(a) * 80 * s; h.y = h.c0.y + Math.sin(a) * 52 * s; h.yaw += dt * 9; h.tilt = Math.sin(h.t * 7) * .35;
+      if (h.t > 3.2) { go("dive"); h.from = { x: h.x, y: h.y }; }
+      break;
+    }
+    case "dive": {
+      const u = Math.min(1, h.t / 1.6), e = u * u;
+      h.x = h.from.x + (h.tgt.x - h.from.x) * e; h.y = h.from.y + (h.tgt.y - h.from.y) * e; h.sc = 1 - .55 * e; h.yaw += dt * 11; h.tilt = Math.sin(h.t * 9) * .3;
+      if (u >= 1) { h.show = 0; puff(h.tgt.x, h.tgt.y, 22, "fire", 70); puff(h.tgt.x, h.tgt.y, 14, "smoke", 50); go("gone"); }
+      break;
+    }
+    case "gone":
+      if (h.t < 16 && Math.random() < dt * 9) HP.push({ x: h.tgt.x + (Math.random() - .5) * 10, y: h.tgt.y, vx: 6 + Math.random() * 8, vy: -26 - Math.random() * 16, g: 0, r: 4, gr: 9, life: 0, max: 3.2, c: Math.random() < .5 ? "#6f6a94" : "#8a84ad", glow: h.t < 6 });
+      if (h.t > 75) { go("return"); h.smoke = 0; h.show = 1; h.sc = 1; h.yaw = 0; h.dir = -1; h.rotor = 1; h.x = W + 120; h.y = h.pad.y - 140; h.from = { x: h.x, y: h.y }; }
+      break;
+    case "return": {
+      const u = eio(h.t / 4.5); h.x = h.from.x + (h.pad.x - h.from.x) * u; h.y = h.from.y + (h.pad.y - h.from.y) * (u * u); h.tilt = h.dir * .2 * (1 - u);
+      if (h.t > 4.5) { h.x = h.pad.x; h.y = h.pad.y; h.tilt = 0; go("park"); h.next = 120 + Math.random() * 60; }
+      break;
+    }
+  }
+  if (h.st !== "park" || h.rotor > 0) h.rph += dt * (4 + 26 * h.rotor);
+  if (h.smoke && h.show && Math.random() < dt * 30) HP.push({ x: h.x - h.dir * 20 * s, y: h.y - 4 * s, vx: (Math.random() - .5) * 20, vy: -18, g: 0, r: 3 * h.sc, gr: 12, life: 0, max: 1.4, c: Math.random() < .5 ? "#6f6a94" : "#a5a0c4" });
+  /* the rocket homes in on the helicopter */
+  const R0 = h.rocket;
+  if (R0) {
+    const dx = h.x - R0.x, dy = h.y - R0.y, d = Math.hypot(dx, dy), sp = 480, ta = Math.atan2(dy, dx);
+    let da = ta - R0.ang; while (da > Math.PI) da -= 6.283; while (da < -Math.PI) da += 6.283;
+    R0.ang += Math.max(-dt * 9, Math.min(dt * 9, da)); R0.x += Math.cos(R0.ang) * sp * dt; R0.y += Math.sin(R0.ang) * sp * dt;
+    if (Math.random() < .8) HP.push({ x: R0.x - Math.cos(R0.ang) * 14, y: R0.y - Math.sin(R0.ang) * 14, vx: 0, vy: -6, g: 0, r: 3, gr: 10, life: 0, max: .9, c: "#d9d4f0" });
+    if (d < 20 * s) {
+      h.rocket = null; h.hitDone = 1; h.smoke = 1; puff(h.x, h.y, 18, "fire", 90); puff(h.x, h.y, 10, "smoke", 60);
+      if (h.car) { const k = hook(); h.car.x = k.x; h.car.y = k.y; h.car.fall = 1; h.car.x0 = k.x; h.car.y0 = k.y; h.car.vy = 0; }
+      go("spinout"); h.c0 = { x: h.x + 60 * s, y: h.y - 24 * s }; h.a0 = Math.atan2(h.y - h.c0.y, h.x - h.c0.x) / 1;
+    }
+  }
+  /* the car: hanging, falling, then crashing back into its spot */
+  const c = h.car;
+  if (c) {
+    if (!c.fall) { const k = hook(); c.sw = Math.sin(h.t * 3.2) * .14 * Math.min(1, h.t); c.x = k.x; c.y = k.y; }
+    else if (c.fall === 1) {
+      c.vy += 1500 * dt; c.y += c.vy * dt; const u = Math.min(1, (c.y - c.y0) / Math.max(1, h.home.y - c.y0)); c.x = c.x0 + (h.home.x - c.x0) * u; c.sw *= .95; c.sw += dt * .6;
+      if (c.y >= h.home.y) { c.y = h.home.y; c.vy = -c.vy * .22; c.fall = 2; c.sw = -.05; c.bt = 0; puff(h.home.x, h.home.y + h.ch * .8, 16, "dust", 90); puff(h.home.x, h.home.y + h.ch * .5, 10, "bit", 120); }
+    } else {
+      c.bt += dt; c.vy += 1500 * dt; c.y += c.vy * dt; c.sw *= .85;
+      if (c.y >= h.home.y) { c.y = h.home.y; c.vy = 0; }
+      if (c.bt > .7) { h.carEl.style.visibility = ""; h.car = null; puff(h.home.x - h.cw * .3, h.home.y + h.ch * .4, 5, "smoke", 25); }
+    }
+  }
+  for (const p of HP) { p.life += dt; p.vy += (p.g || 0) * dt; p.x += p.vx * dt; p.y += p.vy * dt; p.r += p.gr * dt; p.vx *= .985; }
+  HP = HP.filter(p => p.life < p.max);
+  /* draw (a parked helicopter is drawn once) */
+  if (h.st === "park" && h.rotor === 0 && !HP.length && !heliDirty) return;
+  heliDirty = false;
+  const g = hX; g.setTransform(DPR, 0, 0, DPR, 0, 0); g.clearRect(0, 0, W, HT);
+  for (const p of HP) { const a = 1 - p.life / p.max; g.globalAlpha = Math.max(0, a) * (p.sq ? 1 : .8); g.fillStyle = p.c;
+    if (p.sq) g.fillRect(p.x - p.r, p.y - p.r, p.r * 2, p.r * 2); else { g.beginPath(); g.arc(p.x, p.y, p.r, 0, 6.283); g.fill(); } }
+  g.globalAlpha = 1;
+  if (h.st === "gone" && h.t < 8) { g.globalAlpha = .5 * (1 - h.t / 8) * (.75 + .25 * Math.sin(h.t * 3)); g.fillStyle = "#ff8a5c"; g.beginPath(); g.arc(h.tgt.x, h.tgt.y + 4, 9, 0, 6.283); g.fill(); g.globalAlpha = 1; }
+  if (c && h.img.complete) {
+    if (!c.fall) { const k = { x: h.x, y: h.y + 12 * q }; g.strokeStyle = "#1d1546"; g.lineWidth = 1.5; g.beginPath(); g.moveTo(k.x, k.y); g.lineTo(c.x + Math.sin(c.sw) * 6, c.y + 2); g.stroke(); }
+    g.save(); g.translate(c.x, c.y + 2); g.rotate(c.sw); g.drawImage(h.img, -h.cw / 2, -2, h.cw, h.ch); g.restore();
+  }
+  if (h.rocket) rocketSprite(g, h.rocket.x, h.rocket.y, h.rocket.ang);
+  if (h.show) heliSprite(g, h.x, h.y, s, h.dir, h.tilt, h.yaw, h.sc, h.rph, h.rotor);
+}
 /* ---------- loop: only runs while a part is on screen ---------- */
 let vis = { bg: true, fire: true, cars: true }, raf = 0, lastMs = 0;
 const io = new IntersectionObserver(es => { for (const e of es) vis[e.target.id] = e.isIntersecting; kick(); });
@@ -1381,6 +1565,7 @@ function frame(ms) {
   if (LOWGPU && lastMs && ms - lastMs < 30) { raf = requestAnimationFrame(frame); return; }   /* 30 fps without graphics acceleration */
   const t = ms / 1000, dt = Math.min(.05, (ms - (lastMs || ms)) / 1000); lastMs = ms;
   if (vis.bg) drawBg(t);
+  if (!RM && (vis.bg || vis.cars)) drawHeli(dt);
   if (vis.cars && !RM) { drawCars(t, dt); drawScene(t, dt); drawUfo(t, dt); drawAnts(t, dt); }
   if (vis.fire) drawFire(t);
   if (!RM && (vis.bg || vis.fire || vis.cars)) raf = requestAnimationFrame(frame);
