@@ -513,7 +513,7 @@ function layout() {
       /* rooftop: a setback tier, a spire, or a water tank */
       const r = rnd();
       if (big || r < .3) { const tw = w * R(.45, .65), th = R(18, 46), tx = x + (w - tw) * R(.2, .6); const sw2 = box(tx, top - th, tw, th); wins_(tx, top - th, tw, sw2, top - 6);
-        if (big) { s.fillStyle = side; const sx = tx + tw * .5 - 1.5, sy = Math.round(top - th - R(24, 48)); found.push(sx); if (si++ === keep) s.fillRect(Math.round(sx), sy, 3, 60); } }
+        if (big) { s.fillStyle = side; const sx = tx + tw * .5 - 1.5, sy = Math.round(top - th - R(24, 48)); found.push(sx); if (si++ === keep) s.fillRect(Math.round(sx), sy, 3, Math.round(top - th) - sy); }   /* mast stops at the roof */ }
       else if (r < .45) { s.fillStyle = roof; const tx = x + w * R(.2, .6); s.fillRect(Math.round(tx), Math.round(top - 12), 14, 10); s.fillRect(Math.round(tx + 2), Math.round(top - 2), 2, 3); s.fillRect(Math.round(tx + 10), Math.round(top - 2), 2, 3); }
       else if (r < .55) R(14, 30);   /* (small antennas removed; keeps the layout the same) */
       BLDS.push({ x, w, top, base, flat: !big && !(r < .55) });
@@ -1332,7 +1332,7 @@ function drawWalk(g, L, dt) {
   draw[0][1](); g.save(); g.globalAlpha = L.alpha; g.strokeStyle = "#1d1546"; g.lineWidth = Math.max(1, PX * .35 * s); g.beginPath(); g.moveTo(hx, hy); g.quadraticCurveTo((hx + cx) / 2, Math.max(hy, cy) + 3 * PX * s, cx, cy); g.stroke(); g.restore(); draw[1][1]();
 }
 function startDogs(now) {
-  const wy = walkY() + PX * .5, k = PX / 4, u = PX * .45, run = 120 * PX / 4, slow = 22 * PX / 4, stroll = 30 * PX / 4, pcx = HYDX + 10 * k;
+  const wy = walkY() + PX * .5, k = PX / 4, u = PX * .45, run = 120 * PX / 4, slow = 22 * PX / 4, stroll = 30 * PX / 4, pcx = HYDX + 10 * k, pox = HYDX + 34 * k;
   STAIN = { pee: 0, poo: 0, a: 1, fadeT: 0 };
   const enter = (who) => [{ t: "turn", v: "back" }, { t: "door", d: "gal", open: true, wait: true }, { t: "walk", y: GDY, sp: slow }, { t: "alpha", to: 0, d: .35 }, { t: "door", d: "gal", open: false }];
   const lilac = () => {
@@ -1346,7 +1346,7 @@ function startDogs(now) {
   };
   const sophia = () => {
     const S = actor("sophia", GDX, GDY, "front", 0, [{ t: "door", d: "gal", open: true, wait: true }, { t: "alpha", to: 1, d: .3 }, { t: "walk", y: wy, sp: slow * 1.4 }, { t: "door", d: "gal", open: false },
-      { t: "walk", x: pcx + 11 * u, sp: run }, { t: "turn", v: "right" }, { t: "poop", d: 2.3 }, { t: "walk", x: GDX, sp: run }, ...enter(),
+      { t: "walk", x: pox + 11 * u, sp: run }, { t: "turn", v: "right" }, { t: "poop", d: 2.3 }, { t: "walk", x: GDX, sp: run }, ...enter(),
       { t: "fn", f: (t) => { S.gone = 1; STAIN.fadeT = t; } }, { t: "wait", d: .6 }]);
     S.steps.push({ t: "fn", f: lilac });
     ACT.push(S);
@@ -1361,12 +1361,12 @@ window.__scene = () => ({ GDX, GDY, LDX, LDY, HYDX, w: walkY(), act: ACT.filter(
 function drawScene(now, dt) {
   const g = scX; g.setTransform(1, 0, 0, 1, 0, SOFF); g.clearRect(0, -SOFF, CW, CH + SOFF); g.imageSmoothingEnabled = false;
   stepDoors(dt);
-  const fy = walkY() + PX * .5, k = PX / 4, pcx = HYDX + 10 * k;
+  const fy = walkY() + PX * .5, k = PX / 4, pcx = HYDX + 18 * k, pox = HYDX + 34 * k;   /* puddle spreads out to the right of the hydrant; the poop sits just past it */
   if (STAIN) {
     if (STAIN.fadeT) STAIN.a = Math.max(0, 1 - (now - STAIN.fadeT) / 25);
-    if (STAIN.pee > 0) { g.fillStyle = `rgba(242,210,60,${.8 * STAIN.a})`; g.beginPath(); g.ellipse(pcx, fy, 12 * k * STAIN.pee + 1, 3 * k, 0, 0, 6.283); g.fill(); }
+    if (STAIN.pee > 0) { const r = 26 * k * STAIN.pee + 1; g.fillStyle = `rgba(242,210,60,${.8 * STAIN.a})`; g.beginPath(); g.ellipse(pcx, fy + .5 * k, r, 5.5 * k * Math.min(1, .4 + STAIN.pee), 0, 0, 6.283); g.ellipse(pcx + r * .55, fy + 1.5 * k, r * .45, 3 * k, 0, 0, 6.283); g.fill();
+      g.fillStyle = `rgba(255,240,150,${.6 * STAIN.a})`; g.beginPath(); g.ellipse(pcx + r * .2, fy - .5 * k, r * .35, 1.3 * k, 0, 0, 6.283); g.fill(); }
   }
-  if (STAIN && STAIN.poo) { const u = PX * .45 * 1.2; spr(g, ["..k..", ".kbk.", "kbBbk", "kbbbk"], { k: "#3b2414", b: "#6b3f1f", B: "#8e5a30" }, pcx - 2.5 * u, fy - u * .5, u, false, STAIN.a); }
   if (STAIN && STAIN.a <= 0) STAIN = null;
   if (!DS && now > nextDogs) { nextDogs = Infinity; startDogs(now); }
   for (const a of ACT.slice()) stepActor(a, dt, now);
@@ -1377,8 +1377,9 @@ function drawScene(now, dt) {
 const drawActor = (g, a, dt) => { if (a.kind === "lilac") drawWalk(g, a, dt); else drawDog(g, a, a.x, a.y, a.view, a.alpha); };
 /* drawn on the people layer, after the passers-by: the hydrant, then anyone standing level with its base or closer */
 function drawFront(g, dt) {
-  const fy = walkY() + PX * .5;
+  const fy = walkY() + PX * .5, pox = HYDX + 34 * PX / 4;
   drawHydrant(g, HYDX, fy);
+  if (STAIN && STAIN.poo) { const u = PX * .45 * 1.35; spr(g, ["...k...", "..kbk..", ".kbBbk.", "kbbBbbk", "kbbbbbk"], { k: "#3b2414", b: "#6b3f1f", B: "#8e5a30" }, pox - 3.5 * u, fy - 4.2 * u, u, false, STAIN.a); }
   for (const a of ACT.filter(a => !a.gone && a.y >= fy - .01).sort((p, q) => p.y - q.y)) drawActor(g, a, dt);
 }
 
