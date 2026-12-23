@@ -74,7 +74,7 @@ const ITEMS=[
    model:"sweat.glb",color:0xcdc3b4,rough:.95,normal:"n-knit.jpg",nRepeat:9,nScale:.7,start:95,chest:1.64,
    front:{img:"p-couch-front.webp",cx:.3,cy:1.88,w:1.32},back:{img:"p-couch-back.webp",cx:.3,cy:1.88,w:1.22}},
   {name:"LilacLove Hoodie",slug:"lilaclove-hoodie",photo:"b698ec_a7b92689839442fca8c7eb13247d67e4",
-   model:"hoodie.glb",color:0x3a3a3d,rough:.97,normal:"n-fleece.jpg",nRepeat:7,nScale:.9,wash:"wash.jpg",washRepeat:2.2,start:215,chest:.92,
+   model:"hoodie.glb",fix:"hoodie-fix.json",color:0x3a3a3d,rough:.97,normal:"n-fleece.jpg",nRepeat:7,nScale:.9,wash:"wash.jpg",washRepeat:2.2,start:215,chest:.92,
    front:{img:"p-hood-front.webp",cx:0,cy:.0,w:.62},back:{img:"p-hood-back.webp",cx:0,cy:-.07,w:.7}}
 ];
 const reduce=matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -149,6 +149,23 @@ for(const it of ITEMS){
   build(s,it).catch(e=>{console.warn(e);const f=new Image();f.className="fb";f.alt="";f.src=fallback(it.photo);st.appendChild(f)});
 }
 
+// close the open seams where the sleeves meet the body (the template mesh has slits there you can see through):
+// pull the seam edges together and fill the little holes left over; data in 3d/hoodie-fix.json
+function seal(geo,F){
+  const P=geo.attributes.position,n=P.count,mn=[1e9,1e9,1e9],mx=[-1e9,-1e9,-1e9];
+  for(let i=0;i<n;i++)for(let c=0;c<3;c++){const v=P.array[i*3+c];if(v<mn[c])mn[c]=v;if(v>mx[c])mx[c]=v}
+  const k=[0,1,2].map(c=>(mx[c]-mn[c])/(F.max[c]-F.min[c]));
+  let i=0;F.di.forEach((d,j)=>{i+=d;for(let c=0;c<3;c++)P.array[i*3+c]+=F.d[j*3+c]*1e-4*k[c]});
+  const add=F.extra.length,names=Object.keys(geo.attributes);
+  for(const nm of names){const a=geo.attributes[nm],s=a.itemSize,f=new Float32Array((n+add)*s);
+    const g4=[a.getX,a.getY,a.getZ,a.getW];for(let v=0;v<n;v++)for(let c=0;c<s;c++)f[v*s+c]=g4[c].call(a,v);
+    F.extra.forEach((ids,e)=>{for(let c=0;c<s;c++){let m=0;for(const v of ids)m+=f[v*s+c];f[(n+e)*s+c]=m/ids.length}});
+    if(nm==="normal")for(let e=0;e<add;e++){const o=(n+e)*3,l=Math.hypot(f[o],f[o+1],f[o+2])||1;f[o]/=l;f[o+1]/=l;f[o+2]/=l}
+    geo.setAttribute(nm,new THREE.BufferAttribute(f,s))}
+  const I=geo.index.array,J=new Uint32Array(I.length+F.faces.length*3);J.set(I);F.faces.forEach((q,j)=>J.set(q,I.length+j*3));
+  geo.setIndex(new THREE.BufferAttribute(J,1));geo.computeBoundingBox();geo.computeBoundingSphere();
+}
+
 async function build(s,it){
   const [g,normal,front,back,wash]=await Promise.all([gltf.loadAsync(BASE+it.model),tex(it.normal,false),tex(it.front.img,true),tex(it.back.img,true),it.wash?tex(it.wash,false):null]);
   const T={normal:normal.clone(),front,back,wash:wash?wash.clone():null};T.normal.needsUpdate=true;if(T.wash)T.wash.needsUpdate=true;
@@ -165,6 +182,7 @@ async function build(s,it){
     o.position.set(0,0,0);o.quaternion.identity();o.scale.set(1,1,1);o.removeFromParent();root.add(o);o.material=mat;
   }
   root.children.slice().forEach(c=>{if(!c.isMesh)root.remove(c)});root.updateMatrixWorld(true);
+  if(it.fix){try{const F=await (await fetch(BASE+it.fix)).json();meshes.forEach(o=>{if(o.geometry.attributes.position.count===F.n)seal(o.geometry,F)})}catch(e){}}
   // centre on the collar line, sit the hem at the bottom
   const box=new THREE.Box3().setFromObject(root),size=box.getSize(new THREE.Vector3());
   const midX=it.front.cx,midZ=(box.min.z+box.max.z)/2;
