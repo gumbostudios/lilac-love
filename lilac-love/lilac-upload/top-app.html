@@ -504,8 +504,6 @@ function layout() {
   const s2 = skyline.getContext("2d"); rowCtx = s2;
   row(HS + 70, 80, 200, 60, 140, "#7d80cf", ["#ffe8c2", "#f7cdf6", "#fff4d6"], .45, 1);
   row(HS + 170, 110, 280, 70, 160, "#6a6cbe", ["#ffe2b0", "#ffd2f2"], .5, 1);
-  /* a lower, slightly brighter row in front of the dark buildings, for depth */
-  row(HS + 250, 70, 170, 64, 130, "#8487d6", ["#fff0d0", "#ffd9f5", "#fff6e0"], .5, 1);
   /* fog between rows */
   const s = rowCtx; const fog = s.createLinearGradient(0, HS - 140, 0, HS + 200); fog.addColorStop(0, "rgba(220,205,250,0)"); fog.addColorStop(.45, "rgba(220,205,250,.3)"); fog.addColorStop(1, "rgba(220,205,250,0)");
   s.fillStyle = fog; s.fillRect(0, HS - 140, W, 340);
@@ -549,7 +547,7 @@ function eyes(g, x, y, sz, px, py, a) {
   g.globalAlpha = 1;
 }
 function drawPlane(g, P) {
-  const s = P.s; g.save(); g.translate(P.x, P.y); g.rotate(Math.sin(P.t * 3) * .04); g.scale(s, s);
+  const s = P.s; g.save(); g.translate(P.x, P.y); g.rotate((P.ang || 0) + Math.sin(P.t * 3) * .03); g.scale(s, s);
   g.fillStyle = "#e86fc8"; g.beginPath(); g.moveTo(-34, -6); g.lineTo(-44, -26); g.lineTo(-30, -26); g.lineTo(-18, -6); g.fill();             /* tail */
   g.fillStyle = "#ff9fe0"; g.beginPath(); g.ellipse(0, 0, 44, 11, 0, 0, 6.283); g.fill();                                                   /* body */
   g.fillStyle = "#ffc6ef"; g.beginPath(); g.ellipse(4, -4, 34, 4, 0, 0, 6.283); g.fill();
@@ -565,14 +563,15 @@ function drawTowers(g, t, dt) {
   const [A, B] = TW, yP = A.top + (HS - A.top) * .38, mid = (A.x + B.x) / 2;
   if (!plane && t > nextPlane && !RM) {
     const s = W <= 700 ? .6 : 1, sp = Math.max(150, W / 5.2);
-    plane = { x: -90 * s, y: yP, s, sp, t: 0, tMid: (mid + 90 * s) / sp, trail: [] };
+    const ang = -.2, rise = (W + 230 * s) * Math.tan(-ang);   /* nose up: the plane climbs across the sky */
+    plane = { x: -90 * s, y: yP + rise * .45, y0: yP + rise * .45, ang, s, sp, t: 0, tMid: (mid + 90 * s) / sp, trail: [] };
   }
   if (plane) {
-    const P = plane; P.t += dt; P.x += P.sp * dt; P.y = yP + Math.sin(P.t * 2.2) * 5;
+    const P = plane; P.t += dt; P.x += P.sp * dt; P.y = P.y0 + Math.tan(P.ang) * P.sp * P.t + Math.sin(P.t * 2.2) * 4;
     /* both towers bend away as the plane gets close, hold while it passes, then snap back with a wobble */
     const tm = P.tMid, b = P.t < tm + .45 ? easeIO((P.t - (tm - 1.5)) / .7) : spring(P.t - tm - .45);
     A.b = B.b = b;
-    if (Math.random() < .5) P.trail.push({ x: P.x - 44 * P.s, y: P.y + (Math.random() - .5) * 8, t: 0, c: ["#ff8fe0", "#ffffff", "#ffd1f1"][Math.floor(Math.random() * 3)] });
+    if (Math.random() < .5) P.trail.push({ x: P.x - 44 * P.s * Math.cos(P.ang), y: P.y - 44 * P.s * Math.sin(P.ang) + (Math.random() - .5) * 8, t: 0, c: ["#ff8fe0", "#ffffff", "#ffd1f1"][Math.floor(Math.random() * 3)] });
     P.trail.forEach(h => { h.t += dt; h.y -= 8 * dt; }); P.trail = P.trail.filter(h => h.t < 1.4);
     if (P.x > W + 140 && P.t > tm + 2.5) { plane = null; A.b = B.b = 0; nextPlane = t + 240; }
   }
@@ -594,7 +593,7 @@ function drawTowers(g, t, dt) {
   }
 }
 function drawWin(s, d) { s.globalAlpha = d.a; s.fillStyle = d.on ? d.c : shade(d.off); s.fillRect(d.x, d.y, d.w, d.h); s.globalAlpha = 1; }
-const shade = c => c === "#b1b0f2" ? "#a2a1e8" : c === "#7d80cf" ? "#6f72c2" : c === "#6a6cbe" ? "#5c5eaf" : c === "#8487d6" ? "#7477c8" : "#5c5eaf";
+const shade = c => c === "#b1b0f2" ? "#a2a1e8" : c === "#7d80cf" ? "#6f72c2" : c === "#6a6cbe" ? "#5c5eaf" : "#5c5eaf";
 function sparkle(g, x, y, r) { g.beginPath(); g.moveTo(x, y - r); g.quadraticCurveTo(x, y, x + r * .8, y); g.quadraticCurveTo(x, y, x, y + r); g.quadraticCurveTo(x, y, x - r * .8, y); g.quadraticCurveTo(x, y, x, y - r); g.fill(); }
 let lastWin = 0;
 function drawBg(t) {
