@@ -20,7 +20,7 @@
    paintings are kept in this browser only. */
 :root{--lilac:#c9bff3;--ink:#2a1f55;--gold:#e8c46a;--f:"Press Start 2P",monospace;--s:"Playfair Display SC",Georgia,serif}
 *{box-sizing:border-box}
-html,body{margin:0;height:100%;overflow:hidden;background:#1a1433;color:#fff;font-family:var(--f);-webkit-user-select:none;user-select:none;touch-action:none}
+html,body{margin:0;height:100%;overflow:hidden;background:#e9e6f0;color:#fff;font-family:var(--f);-webkit-user-select:none;user-select:none;touch-action:none}
 canvas#gl{position:fixed;inset:0;width:100%;height:100%;display:block;cursor:grab}
 canvas#gl.drag{cursor:grabbing} canvas#gl.hot{cursor:pointer}
 #cross{position:fixed;left:50%;top:50%;width:10px;height:10px;margin:-5px 0 0 -5px;border-radius:50%;border:2px solid rgba(255,255,255,.8);pointer-events:none;transition:.15s;mix-blend-mode:difference}
@@ -32,7 +32,7 @@ canvas#gl.drag{cursor:grabbing} canvas#gl.hot{cursor:pointer}
 #help .t{display:none}body.touch #help .t{display:block}body.touch #help .d{display:none}
 #exitBtn{position:fixed;right:14px;top:14px;font:400 9px/1 var(--f);color:#fff;background:#b22228;border:0;border-radius:8px;padding:10px 12px 8px;cursor:pointer;box-shadow:0 0 0 2px #ff8a90,0 3px 0 #000;text-decoration:none}
 /* intro: dark, then fades up as the doors slide open */
-#intro{position:fixed;inset:0;z-index:20;background:#0f0c22;display:grid;place-items:center;align-content:center;gap:14px;pointer-events:none}
+#intro{display:none!important}   /* no title card: the room shows straight away */
 #intro.gone{display:none}
 #intro .ttl{font:800 clamp(18px,3.4vw,34px)/1 Archivo,Arial,sans-serif;letter-spacing:.35em;color:#f3f1ff;text-indent:.35em}
 #intro .skip{font:400 8px/1 var(--f);color:#8f86d4;letter-spacing:.1em}
@@ -71,6 +71,14 @@ input[type=color]{width:52px;height:28px;border:0;background:none;padding:0;curs
 #ptitle{text-transform:none}
 .msg{font-size:8px;line-height:1.7;color:#ffd0d3;min-height:14px;margin:6px 0 0}
 .note{font-size:7px;line-height:1.8;color:#a9a0d8;margin:8px 0 0}
+#outro{position:fixed;inset:0;z-index:45;opacity:0;pointer-events:none;transition:opacity .45s ease;overflow:hidden;
+  background:linear-gradient(#8e98ee 0%,#a3abf4 32%,#bbb6f6 55%,#cdb8f3 72%,#a59cec 100%)}
+#outro.on{opacity:1;pointer-events:auto}
+#outro canvas{position:absolute;inset:0;width:100%;height:100%}
+#outroLogo{position:absolute;left:50%;top:46%;width:min(46vw,300px);transform:translate(-44%,-50%) scale(.9);transition:transform 1.4s cubic-bezier(.2,.8,.2,1);
+  filter:drop-shadow(0 0 10px rgba(255,248,205,.75)) drop-shadow(0 0 34px rgba(255,236,170,.45))}
+#outro.on #outroLogo{transform:translate(-44%,-50%) scale(1)}
+#outroLogo svg{display:block;width:100%;height:auto;overflow:visible}
 #fade{position:fixed;inset:0;background:#1a1433;opacity:0;pointer-events:none;transition:opacity .5s;z-index:40}
 </style>
 <style>
@@ -214,10 +222,11 @@ input[type=color]{width:52px;height:28px;border:0;background:none;padding:0;curs
   <div class="card view" style="text-align:center">
     <h2>Leaving so soon?</h2>
     <p class="who">The store is right outside.</p>
-    <div class="row"><a class="btn" href="https://www.lilacslair.com" target="_top" style="text-decoration:none">BACK TO THE STORE</a><button class="btn ghost" id="stay">STAY A BIT</button></div>
+    <div class="row"><a class="btn" id="goOut" href="https://www.lilacslair.com" target="_top" style="text-decoration:none">BACK TO THE STORE</a><button class="btn ghost" id="stay">STAY A BIT</button></div>
   </div>
 </div>
 <div id="fade"></div>
+<div id="outro" aria-hidden="true"><canvas id="outroC"></canvas><div id="outroLogo"><svg viewBox="0 0 276 248"><path fill="#fff7c6" fill-rule="evenodd" d="M200.2,122.0 L194.3,127.0 L193.5,128.8 L192.8,132.2 L193.3,136.2 L193.2,148.5 L191.8,152.3 L193.0,154.2 L195.3,156.0 L197.8,160.7 L202.2,163.8 L205.7,165.3 L208.3,165.7 L210.2,165.0 L211.7,162.8 L212.3,160.0 L215.0,156.7 L215.0,155.2 L211.2,152.0 L206.2,146.3 L205.3,142.3 L205.3,125.7 L203.5,122.5ZM189.8,88.3 L187.7,88.3 L185.0,89.8 L182.8,92.5 L182.3,94.0 L177.7,98.2 L174.7,99.0 L170.5,101.2 L162.3,102.5 L161.2,103.7 L161.3,149.5 L163.5,155.5 L167.3,160.3 L167.7,161.7 L170.3,163.8 L174.3,165.2 L175.5,164.8 L177.5,162.7 L182.2,156.0 L182.0,154.7 L177.7,150.5 L174.3,143.2 L174.2,107.7 L175.0,105.2 L178.2,101.2 L182.0,100.7 L186.7,103.0 L189.3,106.3 L190.8,109.3 L192.0,110.5 L193.5,110.8 L196.7,108.5 L196.8,106.8 L198.7,103.0 L198.8,98.3 L198.2,96.2 L192.0,89.3ZM82.3,85.3 L79.3,87.5 L75.8,94.2 L76.2,96.0 L77.8,98.5 L79.2,108.8 L78.7,134.3 L79.5,145.0 L78.7,152.2 L80.5,156.0 L84.7,159.0 L86.8,162.7 L89.5,163.7 L90.8,163.0 L94.3,156.7 L94.0,154.2 L92.8,152.8 L91.5,149.2 L91.5,131.7 L92.2,125.2 L92.3,111.3 L91.7,108.3 L91.8,100.8 L94.0,92.8 L93.7,91.7 L90.7,89.0 L88.3,88.2 L84.3,85.5ZM261.8,84.3 L260.0,85.8 L256.7,89.8 L255.5,92.2 L252.8,94.8 L248.5,95.3 L243.5,97.8 L238.7,98.3 L235.7,99.7 L235.2,101.5 L235.3,150.3 L237.7,155.8 L239.3,157.8 L241.0,161.8 L242.5,163.3 L246.5,165.3 L251.5,165.3 L254.2,166.8 L257.7,166.3 L263.0,160.5 L263.8,158.7 L263.3,157.8 L260.2,157.7 L254.0,155.3 L252.2,153.8 L249.3,149.3 L247.5,141.5 L247.0,134.2 L247.5,112.7 L246.8,103.7 L247.8,100.8 L250.0,98.2 L253.0,96.8 L256.5,96.8 L258.7,98.0 L264.0,103.2 L265.3,106.3 L268.0,107.0 L269.7,105.8 L272.8,101.3 L273.5,99.0 L273.2,96.2 L267.2,86.2 L265.0,84.7ZM83.2,46.2 L79.5,47.3 L77.5,49.3 L76.5,51.5 L76.2,56.5 L78.3,60.3 L79.0,59.7 L79.0,55.0 L80.0,52.0 L81.5,50.2 L82.2,48.2 L83.5,47.2ZM4.7,38.7 L3.7,39.2 L2.0,41.7 L3.5,45.2 L3.8,107.0 L3.2,124.3 L3.8,131.2 L3.8,156.8 L8.5,162.7 L11.0,163.7 L12.0,163.7 L14.2,162.3 L17.5,162.0 L36.5,162.0 L41.7,163.2 L43.7,162.8 L45.0,162.0 L46.2,159.0 L44.0,155.8 L40.8,153.0 L38.5,152.2 L16.2,152.0 L14.7,150.7 L12.8,147.3 L11.8,140.2 L11.8,134.3 L13.0,125.2 L13.0,117.7 L11.8,102.3 L12.5,47.7 L10.5,42.5 L6.7,38.8ZM125.3,2.0 L122.8,3.0 L120.5,5.5 L118.2,9.3 L120.3,14.8 L120.8,28.5 L120.7,163.0 L119.8,177.3 L117.8,180.3 L114.3,181.0 L93.8,180.8 L92.0,180.3 L84.3,180.7 L80.0,180.0 L75.8,178.2 L73.3,178.0 L70.7,179.2 L66.7,182.7 L65.8,184.2 L66.5,186.7 L71.2,190.2 L77.7,196.8 L82.5,197.8 L91.3,197.0 L95.3,197.7 L103.2,197.7 L112.8,196.8 L117.8,198.8 L119.5,200.5 L120.3,202.7 L120.3,221.2 L119.5,225.5 L117.0,229.2 L117.5,230.7 L119.3,232.8 L120.5,236.7 L120.3,244.8 L121.0,245.5 L122.7,245.2 L128.8,237.5 L131.2,236.3 L135.0,233.2 L139.8,228.2 L139.2,225.3 L137.5,223.0 L137.2,218.8 L137.7,214.7 L137.2,213.7 L137.0,209.5 L137.7,202.2 L139.8,199.0 L143.2,197.5 L177.2,197.2 L178.5,197.8 L185.8,198.5 L189.8,196.8 L193.0,193.3 L191.7,189.7 L185.2,184.8 L182.0,180.8 L179.7,179.2 L177.5,178.8 L173.5,180.2 L169.2,180.5 L148.0,180.3 L140.2,178.5 L138.8,177.8 L137.8,176.3 L137.3,167.7 L137.8,166.0 L137.8,151.0 L137.3,150.2 L137.7,113.7 L137.0,62.7 L137.2,18.8 L138.2,14.7 L137.7,13.0 L130.5,5.5Z"/></svg></div></div>
 
 <script type="module">
 import * as THREE from "../vendor/three.module.js";
@@ -689,11 +698,45 @@ function act(o) {
 }
 /* leaving: this page sits inside the Wix site, so the whole window goes back to the store */
 function goStore() { try { window.top.location.href = STORE_URL; } catch (e) { location.href = STORE_URL; } }
+/* on the way out: the store's sky (the Lilac moon in the clouds) until the store page takes over */
+function outro() {
+  const ov = $("outro"), c = $("outroC"), d = Math.min(devicePixelRatio || 1, 1.5), w = innerWidth, h = innerHeight;
+  if (ov.classList.contains("on")) return; c.width = w * d; c.height = h * d;
+  const g = c.getContext("2d"); g.scale(d, d);
+  const rnd = (a, b) => a + Math.random() * (b - a);
+  const cloud = (cw, ch, base, hi) => { const pad = ch * .6, k = document.createElement("canvas"); k.width = cw + pad * 2; k.height = ch + pad * 2; const x = k.getContext("2d"), n = Math.max(4, Math.round(cw / ch * 1.8)), P = [];
+    for (let i = 0; i < n; i++) { const u = (i + .5) / n, b = Math.sin(u * Math.PI), r = ch * (.26 + .26 * b) * rnd(.85, 1.12); P.push([pad + cw * (.08 + u * .84), pad + ch * .64 - r * .55 * b, r]); }
+    const blob = (dy, col) => { x.fillStyle = col; x.beginPath(); for (const [a, b, r] of P) { x.moveTo(a + r, b + dy); x.arc(a, b + dy, r, 0, 6.283); } x.moveTo(pad + cw * .94, pad + ch * .7 + dy); x.ellipse(pad + cw / 2, pad + ch * .7 + dy, cw * .44, ch * .24, 0, 0, 6.283); x.fill(); };
+    blob(-ch * .07, hi); blob(ch * .04, base); return k; };
+  const mR = Math.min(w * .2, h * .26, 190), cx = w / 2, cy = h * .46;
+  const mc = document.createElement("canvas"), m = Math.ceil(mR * 2 + 120), c0 = m / 2; mc.width = mc.height = m;
+  { const x = mc.getContext("2d"), cr = () => { x.beginPath(); x.arc(c0, c0, mR, 0, 6.283); x.fill(); x.globalCompositeOperation = "destination-out"; x.beginPath(); x.arc(c0 + mR * .17, c0 - mR * .05, mR * .955, 0, 6.283); x.fill(); x.globalCompositeOperation = "source-over"; };
+    x.shadowColor = "rgba(255,244,196,.75)"; x.shadowBlur = 38; x.fillStyle = "#fff4c2"; cr();
+    x.shadowBlur = 0; const mg = x.createLinearGradient(0, c0 - mR, 0, c0 + mR); mg.addColorStop(0, "#fffbe0"); mg.addColorStop(1, "#fbe7a0"); x.fillStyle = mg; cr(); }
+  const moon = () => g.drawImage(mc, cx - c0, cy - c0);
+  const mk = (n, wmin, wmax, y0, y1, cols, v, a) => Array.from({ length: n }, (_, i) => { const cw = rnd(wmin, wmax), s = i % 2 ? 1 : -1;
+    return { k: cloud(cw, cw * rnd(.28, .38), ...cols), x: rnd(-cw * .3, w - cw * .7), y: rnd(y0, y1), v: v * rnd(.7, 1.3) * s, a, s }; });
+  const far = mk(Math.max(4, Math.round(w / 260)), w * .14, w * .26, h * .02, h * .3, ["#b4b7f7", "#cfd0fb"], 9, .85),
+        mid = mk(Math.max(4, Math.round(w / 300)), w * .2, w * .36, h * .5, h * .75, ["#f2a9df", "#ffd3f1"], 16, .95),
+        low = mk(Math.max(5, Math.round(w / 240)), w * .22, w * .4, h * .72, h * .95, ["#b9b3f3", "#d9d4fb"], 24, .9);
+  for (const o of mid) { const L = o.x, Rr = o.x + o.k.width * .8; if (Rr > cx - mR * 1.2 && L < cx + mR * 1.2) o.x = L + o.k.width * .4 < cx ? cx - mR * 1.2 - o.k.width * .8 : cx + mR * 1.2; }   /* keep the pink clouds off the logo */
+  const stars = Array.from({ length: Math.round(w / 12) }, () => [rnd(0, w), rnd(0, h * .7), rnd(.5, 1.5), rnd(0, 6.3)]);
+  let t0 = performance.now(), sky = document.createElement("canvas"); sky.width = c.width; sky.height = c.height;
+  (function frame(now) { const t = (now - t0) / 1000, sw = Math.min(1, t / 1.2), e = 1 - Math.pow(1 - sw, 3);
+    g.clearRect(0, 0, w, h);
+    for (const [x, y, r, p] of stars) { g.globalAlpha = .45 + .45 * Math.sin(t * 2 + p); g.fillStyle = "#fffbe6"; g.fillRect(x, y, r, r); }
+    g.globalAlpha = 1;
+    const draw = L => { for (const o of L) { const from = o.s > 0 ? -o.k.width : w; g.globalAlpha = o.a; g.drawImage(o.k, from + (o.x - from) * e + o.v * t, o.y - o.k.height / 2); } g.globalAlpha = 1; };
+    draw(far); moon(); draw(mid); draw(low);
+    if (document.body.contains(ov)) requestAnimationFrame(frame); })(t0);
+  ov.classList.add("on");
+}
 function leave(walked) {
-  if (!walked) { $("fade").style.opacity = 1; setTimeout(goStore, 350); return; }
+  if (!walked) { outro(); setTimeout(goStore, 1100); return; }
   if (uiOpen) return; uiOpen = true; for (const k in keys) keys[k] = false; stickV = { x: 0, y: 0 }; endStick(); $("leaveOv").classList.add("on");
 }
 $("stay").onclick = () => { closeOv(); pos.z = RD / 2 - 1.3; yaw = 0; };
+$("goOut").addEventListener("click", e => { e.preventDefault(); closeOv(); uiOpen = true; leave(false); });
 $("exitBtn").addEventListener("click", e => { e.preventDefault(); leave(false); });
 
 /* ===== view overlay ===== */
@@ -855,7 +898,7 @@ function loop(now) {
 }
 $("cross").style.display = touch ? "block" : "none";
 requestAnimationFrame(loop);
-await Promise.race([Promise.all(dogLoads), new Promise(r => setTimeout(r, 7000))]);
+await Promise.race([Promise.all(dogLoads), new Promise(r => setTimeout(r, 1500))]);
 loadMine(); renderSlots();
 introT = 0;
 </script>
