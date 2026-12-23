@@ -617,9 +617,9 @@ async function deletePainting(p) {
   if (SHARED) { const j = await sb("gallery_delete", { p_id: p.id, p_uid: uid }); if (!j || !j.ok) throw new Error("x"); mine.delete(p.id); saveMine(); return; }
   localStorage.setItem(LKEY, JSON.stringify(localList().filter(q => q.id !== p.id))); mine.delete(p.id); saveMine();
 }
-async function bookPage(before) {
-  if (SHARED) return sb("gallery_book", { p_before: before || null, p_limit: 24 });
-  return localList().filter(p => !p.hidden).reverse();
+async function bookPage(after) {   /* oldest first: every painting in the order it was drawn, even after it leaves the wall */
+  if (SHARED) return sb("gallery_book_asc", { p_after: after || null, p_limit: 24 });
+  return localList().filter(p => !p.hidden);
 }
 async function reportPainting(p) {
   if (SHARED) { await sb("gallery_report", { p_id: p.id }); return; }
@@ -723,7 +723,7 @@ async function fillBook(reset) {
     rows.forEach(p => {
       const f = document.createElement("figure"), im = new Image(); im.src = p.img; im.alt = p.title || "Untitled"; im.loading = "lazy"; f.appendChild(im);
       const c = document.createElement("figcaption"), b = document.createElement("b"); b.textContent = p.title || "Untitled"; c.appendChild(b);
-      c.appendChild(document.createTextNode((p.name ? "by " + p.name : "by anonymous") + " · " + fmtDay(p.at)));
+      c.appendChild(document.createTextNode("No. " + (grid.children.length + 1) + " · " + (p.name ? "by " + p.name : "by anonymous") + " · " + fmtDay(p.at)));
       if (p.pinned) { const t = document.createElement("span"); t.className = "pin"; t.textContent = "★ PERMANENT"; c.appendChild(document.createElement("br")); c.appendChild(t); }
       else if (mine.has(p.id)) { const t = document.createElement("span"); t.className = "mine"; t.textContent = "YOURS"; c.appendChild(document.createElement("br")); c.appendChild(t); }
       f.appendChild(c); f.onclick = () => { fromBook = true; openView(p.img, p.title || "Untitled", (p.name ? "by " + p.name : "by anonymous") + " · " + fmtDay(p.at), p); };
