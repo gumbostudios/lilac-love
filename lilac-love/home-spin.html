@@ -69,7 +69,7 @@ const fallback=(id)=>`https://static.wixstatic.com/media/${id}~mv2.png/v1/fit/w_
 const ITEMS=[
   {name:"Do You Communicate? Oversized T-Shirt",slug:"do-you-communicate-oversized-t-shirt",photo:"b698ec_3ca7a0d2b05544d9ba61cbb3970749c8",
    model:"tee.glb",color:0x1c1c1e,rough:.93,normal:"n-tee.jpg",nRepeat:1,nScale:1.1,start:-25,chest:1.6,
-   front:{img:"p-dyc-front.webp",cx:.5,cy:2.65,w:.62},back:{img:"p-dyc-back.webp",cx:.15,cy:1.98,w:1.5}},
+   front:{img:"p-dyc-front.webp",cx:.5,cy:2.65,w:.62},back:{img:"p-dyc-back.webp",cx:.15,cy:1.98,w:1.5,h:1.25},flat:{min:[-.912,-1,-.475],max:[.912,1,.475],box:[-.62,.56,-.6,.82],c:[-.03,.13]},flatIters:600},
   {name:"Couch Chair Sweatshirt",slug:"couch-chair-sweatshirt",photo:"b698ec_483a6f7bc7b74f1697f4babae9083c4c",
    model:"sweat.glb",color:0xcdc3b4,rough:.95,normal:"n-knit.jpg",nRepeat:9,nScale:.7,start:95,chest:1.64,
    front:{img:"p-couch-front.webp",cx:.3,cy:1.88,w:1.32},back:{img:"p-couch-back.webp",cx:.3,cy:1.88,w:1.22}},
@@ -104,10 +104,10 @@ function clothMaterial(it,T){
   };
   m.onBeforeCompile=(sh)=>{
     Object.assign(sh.uniforms,U);
-    sh.vertexShader=sh.vertexShader.replace("#include <common>","#include <common>\nvarying vec3 vOP;varying vec3 vON;varying vec2 vUV0;")
-      .replace("#include <begin_vertex>","#include <begin_vertex>\nvOP=position;vON=normal;vUV0=uv;");
+    sh.vertexShader=sh.vertexShader.replace("#include <common>","#include <common>\nvarying vec3 vOP;varying vec3 vON;varying vec2 vUV0;attribute vec2 aFlat;varying vec2 vFl;")
+      .replace("#include <begin_vertex>","#include <begin_vertex>\nvOP=position;vON=normal;vUV0=uv;vFl=aFlat;");
     sh.fragmentShader=sh.fragmentShader.replace("#include <common>",`#include <common>
-varying vec3 vOP;varying vec3 vON;varying vec2 vUV0;
+varying vec3 vOP;varying vec3 vON;varying vec2 vUV0;varying vec2 vFl;
 uniform sampler2D uFront;uniform sampler2D uBack;uniform sampler2D uWash;uniform float uHasWash;uniform float uWashRep;
 uniform vec4 uF;uniform vec4 uB;uniform float uDebug;
 vec4 printAt(sampler2D t,vec4 P,vec2 xy){
@@ -124,7 +124,7 @@ vec4 printAt(sampler2D t,vec4 P,vec2 xy){
   if(gl_FrontFacing){
     float fF=smoothstep(.05,.3,n.z),fB=smoothstep(.05,.3,-n.z);
     if(fF>0.){vec4 c=printAt(uFront,uF,vec2(vOP.x,vOP.y));c.a*=fF;pr=c;}
-    if(fB>0.){vec4 c=printAt(uBack,uB,vec2(-vOP.x+2.*uB.x,vOP.y));c.a*=fB;pr=mix(pr,c,c.a);}
+    if(fB>0.){vec4 c=printAt(uBack,uB,vec2(-vFl.x+2.*uB.x,vFl.y));c.a*=fB;pr=mix(pr,c,c.a);}
   }
   vec3 ink=pr.rgb*mix(1.,wash,.6);
   diffuseColor.rgb=mix(diffuseColor.rgb,ink,pr.a*.97);
@@ -166,6 +166,55 @@ function seal(geo,F){
   geo.setIndex(new THREE.BufferAttribute(J,1));geo.computeBoundingBox();geo.computeBoundingSphere();
 }
 
+// the back print is laid on the cloth as if it were printed flat, so it follows the folds instead of
+// repeating on both walls of a pleat: inside the print area (back half of the garment) the print
+// coordinates are relaxed (vertices averaged with their neighbours, edge of the area held in place)
+function flatten(geo,it){
+  const P=geo.attributes.position,n=P.count,a=P.array,F=new Float32Array(n*2);
+  for(let i=0;i<n;i++){F[i*2]=a[i*3];F[i*2+1]=a[i*3+1]}
+  if(it.flat){
+    // raw model box (before the template's own scale) so the area below is in the model's units
+    const R=it.flat,mn=[1e9,1e9,1e9],mx=[-1e9,-1e9,-1e9];
+    for(let i=0;i<n;i++)for(let c=0;c<3;c++){const v=a[i*3+c];if(v<mn[c])mn[c]=v;if(v>mx[c])mx[c]=v}
+    const raw=(i,c)=>R.min[c]+(a[i*3+c]-mn[c])*(R.max[c]-R.min[c])/(mx[c]-mn[c]);
+    const I=geo.index.array,nf=I.length/3,inF=new Uint8Array(nf);
+    for(let f=0;f<nf;f++){const p=I[f*3],q=I[f*3+1],r=I[f*3+2];
+      const cx=(raw(p,0)+raw(q,0)+raw(r,0))/3,cy=(raw(p,1)+raw(q,1)+raw(r,1))/3,cz=(raw(p,2)+raw(q,2)+raw(r,2))/3;
+      const ux=raw(q,0)-raw(p,0),uy=raw(q,1)-raw(p,1),uz=raw(q,2)-raw(p,2),vx=raw(r,0)-raw(p,0),vy=raw(r,1)-raw(p,1),vz=raw(r,2)-raw(p,2);
+      const nx=uy*vz-uz*vy,ny=uz*vx-ux*vz,nz=ux*vy-uy*vx,l=Math.hypot(nx,ny,nz)||1;
+      if(cz<-.05&&cx>R.box[0]&&cx<R.box[1]&&cy>R.box[2]&&cy<R.box[3]&&nz/l<.4)inF[f]=1}
+    // keep the connected piece around the centre of the back
+    const vf=Array.from({length:n},()=>[]);for(let f=0;f<nf;f++)if(inF[f])for(let k=0;k<3;k++)vf[I[f*3+k]].push(f);
+    let seed=-1,bd=1e9;for(let f=0;f<nf;f++)if(inF[f]){const p=I[f*3];const d=Math.hypot(raw(p,0)-R.c[0],raw(p,1)-R.c[1]);if(d<bd){bd=d;seed=f}}
+    const keep=new Uint8Array(nf),st=[seed];keep[seed]=1;
+    while(st.length){const f=st.pop();for(let k=0;k<3;k++)for(const g of vf[I[f*3+k]])if(!keep[g]){keep[g]=1;st.push(g)}}
+    // cotangent weights; edges used by only one kept face are the border (held in place)
+    const W=new Map(),ec=new Map(),inV=new Uint8Array(n);
+    const add=(m,i,j,w)=>{const k=i<j?i*n+j:j*n+i;m.set(k,(m.get(k)||0)+w)};
+    for(let f=0;f<nf;f++){if(!keep[f])continue;const v=[I[f*3],I[f*3+1],I[f*3+2]];
+      for(let k=0;k<3;k++){const o=v[k],p=v[(k+1)%3],q=v[(k+2)%3];inV[o]=1;
+        const ax=a[p*3]-a[o*3],ay=a[p*3+1]-a[o*3+1],az=a[p*3+2]-a[o*3+2],bx=a[q*3]-a[o*3],by=a[q*3+1]-a[o*3+1],bz=a[q*3+2]-a[o*3+2];
+        const dot=ax*bx+ay*by+az*bz,cr=Math.hypot(ay*bz-az*by,az*bx-ax*bz,ax*by-ay*bx)||1e-12;add(W,p,q,.5*dot/cr);add(ec,p,q,1)}}
+    const fixed=new Uint8Array(n);for(const [k,c] of ec)if(c===1){fixed[Math.floor(k/n)]=1;fixed[k%n]=1}
+    const nb=new Map();for(const [k,w] of W){const i=Math.floor(k/n),j=k%n;if(!nb.has(i))nb.set(i,[]);if(!nb.has(j))nb.set(j,[]);nb.get(i).push(j,w);nb.get(j).push(i,w)}
+    const free=[...nb.keys()].filter(v=>!fixed[v]);
+    // solve the Laplace equation for the free points (conjugate gradient), border held at the flat projection
+    const nfree=free.length,ix=new Int32Array(n).fill(-1);free.forEach((v,j)=>ix[v]=j);
+    const dg=new Float64Array(nfree);free.forEach((v,j)=>{const l=nb.get(v);let s=0;for(let k=1;k<l.length;k+=2)s+=l[k];dg[j]=s});
+    const mul=(x,y)=>{for(let j=0;j<nfree;j++){const l=nb.get(free[j]);let s=dg[j]*x[j];for(let k=0;k<l.length;k+=2){const u=ix[l[k]];if(u>=0)s-=l[k+1]*x[u]}y[j]=s}};
+    for(let c=0;c<2;c++){
+      const b=new Float64Array(nfree),x=new Float64Array(nfree);
+      free.forEach((v,j)=>{const l=nb.get(v);let s=0;for(let k=0;k<l.length;k+=2)if(ix[l[k]]<0)s+=l[k+1]*F[l[k]*2+c];b[j]=s;x[j]=F[v*2+c]});
+      const r=new Float64Array(nfree),q=new Float64Array(nfree);mul(x,q);for(let j=0;j<nfree;j++)r[j]=b[j]-q[j];
+      const d=Float64Array.from(r);let rr=r.reduce((s,v)=>s+v*v,0);
+      for(let k=0;k<it.flatIters&&rr>1e-14;k++){mul(d,q);let dq=0;for(let j=0;j<nfree;j++)dq+=d[j]*q[j];const al=rr/dq;
+        for(let j=0;j<nfree;j++){x[j]+=al*d[j];r[j]-=al*q[j]}const rn=r.reduce((s,v)=>s+v*v,0);const be=rn/rr;rr=rn;for(let j=0;j<nfree;j++)d[j]=r[j]+be*d[j]}
+      free.forEach((v,j)=>F[v*2+c]=x[j]);
+    }
+  }
+  geo.setAttribute("aFlat",new THREE.BufferAttribute(F,2));
+}
+
 async function build(s,it){
   const [g,normal,front,back,wash]=await Promise.all([gltf.loadAsync(BASE+it.model),tex(it.normal,false),tex(it.front.img,true),tex(it.back.img,true),it.wash?tex(it.wash,false):null]);
   const T={normal:normal.clone(),front,back,wash:wash?wash.clone():null};T.normal.needsUpdate=true;if(T.wash)T.wash.needsUpdate=true;
@@ -183,6 +232,7 @@ async function build(s,it){
   }
   root.children.slice().forEach(c=>{if(!c.isMesh)root.remove(c)});root.updateMatrixWorld(true);
   if(it.fix){try{const F=await (await fetch(BASE+it.fix)).json();meshes.forEach(o=>{if(o.geometry.attributes.position.count===F.n)seal(o.geometry,F)})}catch(e){}}
+  meshes.forEach(o=>flatten(o.geometry,it));
   // centre on the collar line, sit the hem at the bottom
   const box=new THREE.Box3().setFromObject(root),size=box.getSize(new THREE.Vector3());
   const midX=it.front.cx,midZ=(box.min.z+box.max.z)/2;
