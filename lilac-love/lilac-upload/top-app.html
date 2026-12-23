@@ -504,6 +504,8 @@ function layout() {
   const s2 = skyline.getContext("2d"); rowCtx = s2;
   row(HS + 70, 80, 200, 60, 140, "#7d80cf", ["#ffe8c2", "#f7cdf6", "#fff4d6"], .45, 1);
   row(HS + 170, 110, 280, 70, 160, "#6a6cbe", ["#ffe2b0", "#ffd2f2"], .5, 1);
+  /* a lower, slightly brighter row in front of the dark buildings, for depth */
+  row(HS + 250, 70, 170, 64, 130, "#8487d6", ["#fff0d0", "#ffd9f5", "#fff6e0"], .5, 1);
   /* fog between rows */
   const s = rowCtx; const fog = s.createLinearGradient(0, HS - 140, 0, HS + 200); fog.addColorStop(0, "rgba(220,205,250,0)"); fog.addColorStop(.45, "rgba(220,205,250,.3)"); fog.addColorStop(1, "rgba(220,205,250,0)");
   s.fillStyle = fog; s.fillRect(0, HS - 140, W, 340);
@@ -515,6 +517,7 @@ function layout() {
    flies through the gap (in front of the antenna tower, behind the other one), then they snap back.
    ?plane=1 starts it after 2 s. */
 let TW = [], plane = null, nextPlane = 2.5;
+const SHOW_TOWERS = false;
 function towers() {
   const phone = W <= 700, tw = W * (phone ? .12 : .072), gap = W * (phone ? .035 : .02), x1 = W * (phone ? .66 : .76), x2 = x1 + tw + gap;
   const tops = [HS * (phone ? .66 : .56), HS * (phone ? .7 : .6)], base = HS + 160;
@@ -573,9 +576,9 @@ function drawTowers(g, t, dt) {
     P.trail.forEach(h => { h.t += dt; h.y -= 8 * dt; }); P.trail = P.trail.filter(h => h.t < 1.4);
     if (P.x > W + 140 && P.t > tm + 2.5) { plane = null; A.b = B.b = 0; nextPlane = t + 240; }
   }
-  /* order: antenna tower, then the plane (in front of it), then the other tower (in front of the plane) */
-  drawTower(g, A);
-  if (A.mast) {
+  /* the towers themselves are no longer drawn (SHOW_TOWERS); the plane keeps flying the same route */
+  if (SHOW_TOWERS) drawTower(g, A);
+  if (SHOW_TOWERS && A.mast) {
     const { dx, ang } = bendAt(A, 1), mh = HS * .1, glow = .55 + .45 * Math.sin(t * 1.6);   /* slow, soft pulse */
     g.save(); g.translate(A.x + dx, A.top); g.rotate(ang);
     g.fillStyle = "#4f519c"; g.fillRect(-2, -mh, 4, mh); g.fillRect(-7, -8, 14, 8);
@@ -584,14 +587,14 @@ function drawTowers(g, t, dt) {
     g.restore();
   }
   if (plane) { plane.trail.forEach(h => heartAt(g, h.x, h.y, 4 * plane.s + h.t * 2, h.c, 1 - h.t / 1.4)); drawPlane(g, plane); }
-  drawTower(g, B);
-  if (plane) {
+  if (SHOW_TOWERS) drawTower(g, B);
+  if (SHOW_TOWERS && plane) {
     const a = Math.min(1, plane.t * 2, Math.max(0, (plane.tMid + 2.4 - plane.t) * 2)), es = A.w * .11;
     for (const T of [A, B]) { const u = 1 - 26 / T.H, { dx } = bendAt(T, u); eyes(g, T.x + dx, T.top + 26, es, plane.x, plane.y, a); }
   }
 }
 function drawWin(s, d) { s.globalAlpha = d.a; s.fillStyle = d.on ? d.c : shade(d.off); s.fillRect(d.x, d.y, d.w, d.h); s.globalAlpha = 1; }
-const shade = c => c === "#b1b0f2" ? "#a2a1e8" : c === "#7d80cf" ? "#6f72c2" : c === "#6a6cbe" ? "#5c5eaf" : "#5c5eaf";
+const shade = c => c === "#b1b0f2" ? "#a2a1e8" : c === "#7d80cf" ? "#6f72c2" : c === "#6a6cbe" ? "#5c5eaf" : c === "#8487d6" ? "#7477c8" : "#5c5eaf";
 function sparkle(g, x, y, r) { g.beginPath(); g.moveTo(x, y - r); g.quadraticCurveTo(x, y, x + r * .8, y); g.quadraticCurveTo(x, y, x, y + r); g.quadraticCurveTo(x, y, x - r * .8, y); g.quadraticCurveTo(x, y, x, y - r); g.fill(); }
 let lastWin = 0;
 function drawBg(t) {
