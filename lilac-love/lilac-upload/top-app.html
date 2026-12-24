@@ -1386,8 +1386,9 @@ function drawFront(g, dt) {
 /* ---------- the green helicopter ----------
    It sits on a rooftop on the right. Every few minutes it flies down, hooks the white car off the lot and tries to
    make off with it; the inflatable tube guy fires a rocket at it, the car drops back into its spot with a crash, and
-   the smoking helicopter circles and dives into one of the buildings at the back. It happens once, a few seconds
-   after the page loads; parked, it sits behind the low clouds. ?heli=1 starts it after 2 s. */
+   the smoking helicopter circles and dives into one of the buildings at the back. Its pilot, a little green bug,
+   bails out first: he floats down on a parachute, lands behind the Luxury Lot's showroom and says how it went.
+   It happens once, a few seconds after the page loads; parked, it sits behind the low clouds. ?heli=1 starts it after 2 s. */
 const heliC = document.createElement("canvas"); heliC.setAttribute("aria-hidden", "true");
 heliC.style.cssText = "position:absolute;left:0;top:0;width:100%;pointer-events:none;z-index:5";
 document.body.appendChild(heliC);
@@ -1416,6 +1417,10 @@ function heliLayout() {
     for (const b of BLDS) { const cx = b.x + b.w / 2; if (!b.flat || b.base <= HS || b.w < minW || cx < W * minX || cx > W - 46 || b.top > galTop - clear) continue; if (!pad || b.top < pad.top) pad = b; }
     if (pad) break;
   }
+  if (!pad) {   /* big screens: every roof on the right is lower than the gallery's billboard, so park beside the gallery */
+    const gr = gal.getBoundingClientRect(), gL = X(gr.left) - 8, gR = X(gr.right) + 8, lt = Y(lot.getBoundingClientRect().top);
+    for (const b of BLDS) { const cx = b.x + b.w / 2; if (!b.flat || b.base <= HS || b.w < 44 || cx < W * .5 || cx > W - 46 || (b.x + b.w > gL && b.x < gR) || b.top > lt - 60) continue; if (!pad || b.top < pad.top) pad = b; }
+  }
   if (!pad) return;
   /* the white car: an image of it, so it can be lifted off the lot */
   const cr = car.getBoundingClientRect(), bb = car.getBBox(), k = cr.width / bb.width, pd = 4;
@@ -1432,10 +1437,56 @@ function heliLayout() {
   H = { st: "park", t: 0, next: HELI_FIRST, s, pad: { x: pad.x + pad.w / 2, y: pad.top - 12 * 2 * s }, x: pad.x + pad.w / 2, y: pad.top - 12 * 2 * s,
         dir: -1, tilt: 0, yaw: 0, sc: 1, rotor: 0, rph: 0, show: 1, smoke: 0,
         carEl: car, img, cw, ch, home: { x: cx, y: cy }, car: null, tube: { x: X(tr.left + tr.width / 2), y: Y(tr.top) + 14 }, tgt, rocket: null,
-        tubeEl: tube, lk, grip: lp(130, 163), wallX: lp(152, 0).x, baz: null };
+        tubeEl: tube, lk, grip: lp(130, 163), wallX: lp(152, 0).x, baz: null,
+        pilot: 1, bug: null, land: { l: lp(148, 0).x, r: lp(428, 0).x, top: lp(0, 26).y }, qb: Math.max(1, Math.round(2 * s * DPR)) / DPR, fs: Math.round(12 * Math.min(1.15, Math.max(.85, s))) };
+  if (document.fonts) document.fonts.load(H.fs + 'px "Press Start 2P"').catch(() => {});
   drawHeli(0);
 }
-function heliSprite(g, x, y, s, dir, tilt, yaw, sc, rph, rotor) {
+/* the pilot: a little green bug (after Lilac's plush) in 8-bit, and his red-and-white parachute.
+   Rows of pixels ("." is clear); the legs are kept apart so they can kick: hanging, hanging (kicked up), tumbling. */
+const BUGPAL = { o: "#1d1546", e: "#141020", g: "#7acc88", d: "#4e9c64", l: "#b0e8ac", b: "#e8f6b2", B: "#c4db8c", r: "#ff3a44", R: "#c9283a", w: "#f6f3ff", W: "#ccc7e8" };
+const BUGART = [
+  ".....oo....oo......",
+  "....obbo..obbo.....",
+  "....obbboobbbo.....",
+  "....oobbBBbbo......",
+  ".ooogggBggBggo.....",
+  "odgglllgggggggo....",
+  ".ollgggggggegggo...",
+  "..oddggggggeggego..",
+  "...odddgggggggeggo.",
+  "....oddddggggdddddo",
+  ".....oodddddddddoo.",
+  ".......ooddddooo...",
+  ".........oooo......"
+];
+const BUGLEGS = ["3,14 4,13 5,11 5,12 9,12 9,13 9,14 10,15 13,11 13,12 14,13 15,14", "3,13 4,12 5,11 9,12 9,13 10,14 13,11 14,12 15,13", "0,13 1,11 1,12 2,10 3,10 9,12 9,13 9,14 9,15 16,10 17,11 17,12 18,13"];
+const CHUTEART = [
+  ".........oooooooooo.........",
+  "......ooorrwwrRwWrRooo......",
+  ".....orrrwwwrrrRwwWrrRo.....",
+  "...oorrRwwwWrrrRwwwWrrRoo...",
+  "..orrrRRwwwWrrrRwwwWrrrrRo..",
+  ".orrrrRwwwWWrrrRwwwwWrrrRRo.",
+  ".orrrRRwwwWWrrrRwwwwWrrrrRo.",
+  "orrrrRwwwwWrrrrRRwwwWWrrrRRo",
+  "orrrrRwwwwWrrrrRRwwwWWrrrrRo",
+  ".orrrRowwwWorrrRowwwWorrrro.",
+  "..oroo.owoo.orro.oowo.ooro..",
+  "...o....o....oo....o....o..."
+];
+let BUGSPR = null;
+function bugSprites() {
+  if (BUGSPR) return BUGSPR;
+  const paint = (rows, legs, w, h) => {
+    const c = document.createElement("canvas"); c.width = w || rows[0].length; c.height = h || rows.length; const g = c.getContext("2d");
+    rows.forEach((row, y) => { for (let x = 0; x < row.length; x++) if (row[x] !== ".") { g.fillStyle = BUGPAL[row[x]]; g.fillRect(x, y, 1, 1); } });
+    if (legs) { g.fillStyle = BUGPAL.o; for (const p of legs.split(" ")) { const [x, y] = p.split(",").map(Number); g.fillRect(x, y, 1, 1); } }
+    return c;
+  };
+  return (BUGSPR = { bug: BUGLEGS.map(l => paint(BUGART, l, 19, 16)), chute: paint(CHUTEART) });
+}
+function heliSprite(g, x, y, s, dir, tilt, yaw, sc, rph, rotor, pilot) {
   const q = 2 * s * sc; g.save(); g.translate(x, y); g.rotate(tilt); g.scale(dir * Math.max(.12, Math.abs(Math.cos(yaw))) * (Math.cos(yaw) < 0 ? -1 : 1), 1);
   const ink = "#1d1546", G = "#4fc46e", D = "#2f8f4e", L = "#8be39f";
   const r = (x0, y0, w, h, f) => { g.fillStyle = f; g.fillRect(x0 * q, y0 * q, w * q, h * q); };
@@ -1445,7 +1496,9 @@ function heliSprite(g, x, y, s, dir, tilt, yaw, sc, rph, rotor) {
   for (const [a, b, w, h] of parts) r(a, b, w, h, G);
   r(-9, 2, 22, 3, D); r(-7, 5, 18, 2, D); r(-28, -2, 19, 2, D); r(-31, -4, 5, 3, D);
   r(-6, -8, 16, 1, L); r(-9, -5, 4, 1, L); r(-28, -4, 19, 1, L);
-  r(6, -6, 7, 6, "#bfe9ff"); r(13, -3, 3, 4, "#bfe9ff"); r(7, -6, 4, 1, "#e9f8ff");
+  r(6, -6, 7, 6, "#bfe9ff"); r(13, -3, 3, 4, "#bfe9ff");
+  if (pilot) { r(8, -3, 5, 3, "#7acc88"); r(9, -4, 3, 1, "#7acc88"); r(8, -1, 5, 1, "#4e9c64"); r(8, -5, 2, 1, "#e8f6b2"); r(11, -5, 2, 1, "#e8f6b2"); r(10, -5, 1, 1, "#c4db8c"); r(11, -3, 1, 1, ink); }   /* the bug at the controls */
+  r(7, -6, 4, 1, "#e9f8ff");
   r(-1, -5, 1, 8, D); r(-6, -3, 4, 3, "#bfe9ff");
   r(-24, -3, 2, 2, "#ffe27a"); r(-19, -3, 2, 2, "#ffe27a");
   /* tail rotor */
@@ -1512,6 +1565,10 @@ function drawHeli(dt) {
       /* a lurching loop with smoke pouring out, then a dive into the building at the back */
       const u = Math.min(1, h.t / 3.2), a = h.a0 + u * 7.4;
       h.x = h.c0.x + Math.cos(a) * 80 * s; h.y = h.c0.y + Math.sin(a) * 52 * s; h.yaw += dt * 9; h.tilt = Math.sin(h.t * 7) * .35;
+      if (h.pilot && h.t > 1.15) {   /* the pilot bails out at the top of the loop, jumping towards the showroom */
+        const w = 7.4 / 3.2, L = h.land, dj = Math.sign((L.l + L.r) / 2 - h.x) || 1;
+        h.pilot = 0; h.bug = { st: "fall", t: 0, x: h.x, y: h.y + 2 * q, vx: -Math.sin(a) * 80 * s * w * .4 + dj * 55 * s, vy: Math.cos(a) * 52 * s * w * .4 - 150 * s, spin: dj };
+      }
       if (h.t > 3.2) { go("dive"); h.from = { x: h.x, y: h.y }; }
       break;
     }
@@ -1524,7 +1581,7 @@ function drawHeli(dt) {
     case "gone":
       /* the crash smoke thins out and stops after a few seconds */
       if (h.t < 7 && Math.random() < dt * 10 * (1 - h.t / 7)) HP.push({ x: h.tgt.x + (Math.random() - .5) * 10, y: h.tgt.y, vx: 6 + Math.random() * 8, vy: -26 - Math.random() * 16, g: 0, r: 4, gr: 9, life: 0, max: 3.2, c: Math.random() < .5 ? "#6f6a94" : "#8a84ad", glow: h.t < 6 });
-      if (h.t > 6 && !HP.length) { go("done"); h.done = 1; }
+      if (h.t > 6 && !HP.length && !h.bug) { go("done"); h.done = 1; }
       break;
     case "done": return;
   }
@@ -1574,6 +1631,20 @@ function drawHeli(dt) {
       if (c.bt > .7) { h.carEl.style.visibility = ""; h.car = null; puff(h.home.x - h.cw * .3, h.home.y + h.ch * .4, 5, "smoke", 25); }
     }
   }
+  /* the pilot: tumbles, pops his chute, drifts down behind the showroom, then a speech bubble pops up over the sign */
+  const P = h.bug;
+  if (P) {
+    P.t += dt; const L = h.land;
+    if (P.st === "fall") {
+      P.vy += 640 * s * dt; P.x += P.vx * dt; P.y += P.vy * dt;
+      if (P.t > .5) { P.st = "chute"; P.t = 0; const sw = L.r - L.l; P.lx = Math.max(L.l + .3 * sw, Math.min(L.r - .22 * sw, P.x + 26 * s)); }
+    } else if (P.st === "chute") {
+      /* steer for the landing spot; he is down once the top of the canopy has sunk below the sign */
+      const vyT = 40 * s, yT = L.top + 23 * h.qb, T = Math.max(.35, (yT - P.y) / vyT), vxT = Math.max(-70 * s, Math.min(70 * s, (P.lx - P.x) / T)), k = 1 - Math.exp(-dt * 5);
+      P.vx += (vxT - P.vx) * k; P.vy += (vyT - P.vy) * k; P.x += P.vx * dt; P.y += P.vy * dt;
+      if (P.y > yT) { P.st = "down"; P.say = { t: -.35, x: Math.round(P.x) }; }
+    } else if ((P.say.t += dt) > 4) h.bug = null;
+  }
   for (const p of HP) { p.life += dt; p.vy += (p.g || 0) * dt; p.x += p.vx * dt; p.y += p.vy * dt; p.r += p.gr * dt; p.vx *= .985; }
   HP = HP.filter(p => p.life < p.max);
   /* draw (a parked helicopter is drawn once) */
@@ -1581,7 +1652,7 @@ function drawHeli(dt) {
   heliDirty = false;
   const back = h.st === "park" || h.st === "spin";
   if (back || h.onBack) { hB.setTransform(DPR, 0, 0, DPR, 0, 0); hB.clearRect(0, 0, W, HT); h.onBack = 0; }
-  if (back) { heliSprite(hB, h.x, h.y, s, h.dir, h.tilt, h.yaw, h.sc, h.rph, h.rotor); h.onBack = 1; }
+  if (back) { heliSprite(hB, h.x, h.y, s, h.dir, h.tilt, h.yaw, h.sc, h.rph, h.rotor, h.pilot); h.onBack = 1; }
   const g = hX; g.setTransform(DPR, 0, 0, DPR, 0, 0); g.clearRect(0, 0, W, HT);
   for (const p of HP) { const a = 1 - p.life / p.max; g.globalAlpha = Math.max(0, a) * (p.sq ? 1 : .8); g.fillStyle = p.c;
     if (p.sq) g.fillRect(p.x - p.r, p.y - p.r, p.r * 2, p.r * 2); else { g.beginPath(); g.arc(p.x, p.y, p.r, 0, 6.283); g.fill(); } }
@@ -1598,7 +1669,57 @@ function drawHeli(dt) {
     bazookaSprite(g, bx, by, B.a, lk); g.restore();
   }
   if (h.rocket) rocketSprite(g, h.rocket.x, h.rocket.y, h.rocket.ang);
-  if (h.show && !back) heliSprite(g, h.x, h.y, s, h.dir, h.tilt, h.yaw, h.sc, h.rph, h.rotor);
+  if (h.show && !back) heliSprite(g, h.x, h.y, s, h.dir, h.tilt, h.yaw, h.sc, h.rph, h.rotor, h.pilot);
+  if (P) drawPilot(g, h, P);
+}
+const backOut = u => 1 + 2.70158 * (u - 1) ** 3 + 1.70158 * (u - 1) ** 2;
+function drawPilot(g, h, P) {
+  const S = bugSprites(), q = h.qb, L = h.land;
+  if (P.st !== "down") {
+    g.save(); g.beginPath(); g.rect(0, 0, W, HT); g.rect(L.l, L.top, L.r - L.l, HT - L.top); g.clip("evenodd");   /* the showroom and its sign are in front of him */
+    g.imageSmoothingEnabled = false;
+    if (P.st === "fall") {   /* one somersault on the way out */
+      const u = Math.min(1, P.t / .5);
+      g.translate(P.x, P.y); g.rotate(P.spin * 6.283 * (1 - (1 - u) * (1 - u)));
+      g.drawImage(S.bug[2], -9.5 * q, -7 * q, 19 * q, 16 * q);
+    } else {
+      /* the canopy pops open with a little overshoot; he swings under it, kicking his legs, and the wind rocks him */
+      const t = P.t, k = t < .32 ? backOut(t / .32) : 1, ls = 11 * q * (.3 + .7 * Math.min(1, k));
+      const th = -.45 * Math.exp(-t / 1.3) * Math.sin(t * 4.3) + .07 * Math.sin(t * 1.7) - P.vx * .0015;
+      g.translate(P.x + Math.sin(t * 1.9) * 4 * h.s * Math.min(1, t), P.y); g.rotate(th);
+      g.strokeStyle = "#1d1546"; g.lineWidth = Math.max(1, q * .5); g.beginPath();
+      for (const f of [-.43, -.15, .15, .43]) { g.moveTo(f * 28 * q * k, -ls); g.lineTo(0, 0); }
+      g.stroke();
+      const kx = Math.max(.15, k), ky = .55 + .45 * Math.min(1.1, k) + .02 * Math.sin(t * 5);
+      g.drawImage(S.chute, -14 * q * kx, -ls - 9.5 * q * ky, 28 * q * kx, 12 * q * ky);
+      g.drawImage(S.bug[Math.floor(t * 2.6) % 2], -9 * q, -2.2 * q, 19 * q, 16 * q);
+    }
+    g.restore();
+  }
+  if (P.say && P.say.t > 0) drawSay(g, h, P.say);
+}
+function drawSay(g, h, B) {
+  /* an 8-bit speech bubble: it pops up from where he came down, types its line out, waits, and pops away */
+  const t = B.t, p = h.qb, txt = "that was glorpy", ink = "#1d1546";
+  const k = (t < .3 ? backOut(t / .3) : 1) * (t > 3.7 ? 1 - eio((t - 3.7) / .25) : 1);
+  if (k <= .01) return;
+  g.save(); g.font = h.fs + 'px "Press Start 2P", monospace';
+  const bw = Math.ceil(g.measureText(txt).width) + 10 * p, bh = h.fs + 8 * p, tipX = B.x, tipY = Math.round(h.land.top) - 1;
+  const x0 = Math.round(Math.max(6, Math.min(W - 6 - bw, tipX - bw * .3))), y0 = tipY - 4 * p - bh;
+  g.translate(tipX, tipY); g.scale(k, k); g.translate(-tipX, -tipY);
+  const box = (x, y, f) => { g.fillStyle = f; g.fillRect(x + 2 * p, y, bw - 4 * p, bh); g.fillRect(x + p, y + p, bw - 2 * p, bh - 2 * p); g.fillRect(x, y + 2 * p, bw, bh - 4 * p); };
+  const bx = Math.max(x0 + 5 * p, Math.min(x0 + bw - 7 * p, tipX + 2 * p));   /* where the tail leaves the bubble */
+  box(x0 + p, y0 + p, "rgba(29,21,70,.3)");
+  box(x0, y0, ink);
+  g.fillStyle = "#ffffff"; g.fillRect(x0 + 2 * p, y0 + p, bw - 4 * p, bh - 2 * p); g.fillRect(x0 + p, y0 + 2 * p, bw - 2 * p, bh - 4 * p);
+  for (let i = 0; i < 4; i++) {   /* the tail: stepped, leaning towards where he landed */
+    const cx = Math.round(bx + (tipX - bx) * i / 3), w = (3 - i) * p, y = y0 + bh + i * p;
+    g.fillStyle = ink; g.fillRect(cx - w / 2 - p, y, w + 2 * p, p);
+    if (w) { g.fillStyle = "#ffffff"; g.fillRect(cx - w / 2, y - (i ? 0 : p), w, i ? p : 2 * p); }
+  }
+  const n = Math.max(0, Math.min(txt.length, Math.floor((t - .28) / .045)));
+  g.fillStyle = ink; g.textBaseline = "middle"; g.textAlign = "left"; g.fillText(txt.slice(0, n), x0 + 5 * p, y0 + bh / 2 + 1);
+  g.restore();
 }
 /* ---------- loop: only runs while a part is on screen ---------- */
 let vis = { bg: true, fire: true, cars: true }, raf = 0, lastMs = 0;
