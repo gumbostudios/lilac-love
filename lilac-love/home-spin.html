@@ -69,12 +69,13 @@ const fallback=(id)=>`https://static.wixstatic.com/media/${id}~mv2.png/v1/fit/w_
 const ITEMS=[
   {name:"Do You Communicate? Oversized T-Shirt",slug:"do-you-communicate-oversized-t-shirt",photo:"b698ec_3ca7a0d2b05544d9ba61cbb3970749c8",
    model:"tee.glb",color:0x1c1c1e,rough:.93,normal:"n-tee.jpg",nRepeat:1,nScale:1.1,start:-25,chest:1.6,
-   front:{img:"p-dyc-front.webp",cx:.5,cy:2.65,w:.62},back:{img:"p-dyc-back.webp",cx:.15,cy:1.98,w:1.5,h:1.25},flat:{min:[-.912,-1,-.475],max:[.912,1,.475],box:[-.62,.56,-.6,.82],c:[-.03,.13]},flatIters:600},
+   front:{img:"p-dyc-front.webp",cx:.5,cy:2.65,w:.62},back:{img:"p-dyc-back.webp",cx:.15,cy:1.98,w:1.5,h:1.25},soft:{min:[-.912,-1,-.475],max:[.912,1,.475],box:[-.56,.5,-.8,.82],margin:.16,seam:.1,keep:.5,printX:.15},backFade:[.45,.75],
+   vents:{"v":[10399,0.53138,0.96313,10418,0.53114,0.95142,863,0.53089,0.92992,861,0.53138,0.9243,859,0.53065,0.9182,858,0.5304,0.91283,856,0.5304,0.90721,855,0.53016,0.90135,854,0.52992,0.89427,8156,0.53016,0.88768,8158,0.52943,0.88206,8160,0.52943,0.87694,2600,0.52943,0.87033,2601,0.52918,0.86471,2603,0.52918,0.8613,2604,0.52894,0.85788,2610,0.52894,0.85446,10335,0.53636,0.96288,10336,0.53544,0.9512,25465,0.53556,0.92979,25464,0.53626,0.92696,25467,0.53519,0.91691,25468,0.53261,0.90147,25472,0.53178,0.89326,25476,0.53156,0.88882,25478,0.53047,0.88246,25480,0.52971,0.87048,25482,0.52912,0.86088,25484,0.52897,0.85449,10651,0.97095,0.96313,10650,0.97119,0.95142,1882,0.97144,0.92992,1883,0.97168,0.92088,1885,0.97217,0.90233,1888,0.97241,0.89036,1890,0.97266,0.87987,1892,0.97217,0.87179,1938,0.97314,0.86593,1939,0.97339,0.8613,1941,0.97339,0.85788,1950,0.97339,0.85446,10243,0.99484,0.96007,10245,0.99237,0.93086,21746,0.9916,0.92769,21743,0.98841,0.91609,21741,0.98239,0.89408,21739,0.97851,0.88272,21737,0.97572,0.87428,21736,0.97542,0.86854,21732,0.97527,0.86461,21730,0.97445,0.86109,21729,0.97389,0.85786,21727,0.97339,0.85449],"f":[-1,-18,-19,-1,-19,-2,-2,-19,-20,-2,-20,-3,-3,-20,-21,-3,-21,-4,-4,-21,-22,-4,-22,-5,-5,-22,-6,-6,-22,-7,-7,-22,-23,-7,-23,-8,-8,-23,-9,-9,-23,-24,-9,-24,-25,-9,-25,-10,-10,-26,-25,-10,-26,-11,-11,-26,-12,-12,-27,-26,-12,-27,-13,-13,-14,-27,-14,-28,-27,-14,-15,-28,-15,-16,-28,-16,-29,-28,-16,-29,-17,-30,-42,-43,-30,-43,-31,-31,-43,-44,-31,-44,-32,-32,-44,-33,-33,-44,-45,-33,-45,-34,-34,-45,-46,-34,-46,-35,-35,-46,-47,-35,-47,-36,-36,-47,-48,-36,-48,-37,-37,-48,-49,-37,-49,-38,-38,-49,-50,-38,-50,-39,-39,-50,-51,-39,-51,-40,-40,-51,-52,-40,-52,-53,-40,-53,-41]}},
   {name:"Couch Chair Sweatshirt",slug:"couch-chair-sweatshirt",photo:"b698ec_483a6f7bc7b74f1697f4babae9083c4c",
    model:"sweat.glb",color:0xcdc3b4,rough:.95,normal:"n-knit.jpg",nRepeat:9,nScale:.7,start:95,chest:1.64,
    front:{img:"p-couch-front.webp",cx:.3,cy:1.88,w:1.32},back:{img:"p-couch-back.webp",cx:.3,cy:1.88,w:1.22}},
   {name:"LilacLove Hoodie",slug:"lilaclove-hoodie",photo:"b698ec_a7b92689839442fca8c7eb13247d67e4",
-   model:"hoodie.glb",fix:"hoodie-fix.json",color:0x3a3a3d,rough:.97,normal:"n-fleece.jpg",nRepeat:7,nScale:.9,wash:"wash.jpg",washRepeat:2.2,start:215,chest:.92,
+   model:"hoodie.glb",fix:"hoodie-fix.json",fix2:"hoodie-fix2.json",color:0x3a3a3d,rough:.97,normal:"n-fleece.jpg",nRepeat:7,nScale:.9,wash:"wash.jpg",washRepeat:2.2,start:215,chest:.92,
    front:{img:"p-hood-front.webp",cx:0,cy:.0,w:.62},back:{img:"p-hood-back.webp",cx:0,cy:-.07,w:.7}}
 ];
 const reduce=matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -100,16 +101,17 @@ function clothMaterial(it,T){
     uFront:{value:T.front},uBack:{value:T.back},uWash:{value:T.wash||null},uHasWash:{value:T.wash?1:0},uWashRep:{value:it.washRepeat||1},
     uF:{value:new THREE.Vector4(it.front.cx,it.front.cy,it.front.w,it.front.w*asp(T.front))},
     uB:{value:new THREE.Vector4(it.back.cx,it.back.cy,it.back.w,it.back.w*asp(T.back))},
-    uDebug:{value:DEBUG?1:0}
+    uDebug:{value:DEBUG?1:0},
+    uFB:{value:new THREE.Vector2(...(it.backFade||[.05,.3]))}
   };
   m.onBeforeCompile=(sh)=>{
     Object.assign(sh.uniforms,U);
-    sh.vertexShader=sh.vertexShader.replace("#include <common>","#include <common>\nvarying vec3 vOP;varying vec3 vON;varying vec2 vUV0;attribute vec2 aFlat;varying vec2 vFl;")
-      .replace("#include <begin_vertex>","#include <begin_vertex>\nvOP=position;vON=normal;vUV0=uv;vFl=aFlat;");
+    sh.vertexShader=sh.vertexShader.replace("#include <common>","#include <common>\nvarying vec3 vOP;varying vec3 vON;varying vec2 vUV0;attribute vec2 aFlat;varying vec2 vFl;attribute vec3 aSN;varying vec3 vSN;attribute float aAO;varying float vAO;")
+      .replace("#include <begin_vertex>","#include <begin_vertex>\nvOP=position;vON=normal;vUV0=uv;vFl=aFlat;vSN=aSN;vAO=aAO;");
     sh.fragmentShader=sh.fragmentShader.replace("#include <common>",`#include <common>
-varying vec3 vOP;varying vec3 vON;varying vec2 vUV0;varying vec2 vFl;
+varying vec3 vOP;varying vec3 vON;varying vec2 vUV0;varying vec2 vFl;varying vec3 vSN;varying float vAO;
 uniform sampler2D uFront;uniform sampler2D uBack;uniform sampler2D uWash;uniform float uHasWash;uniform float uWashRep;
-uniform vec4 uF;uniform vec4 uB;uniform float uDebug;
+uniform vec4 uF;uniform vec4 uB;uniform float uDebug;uniform vec2 uFB;
 vec4 printAt(sampler2D t,vec4 P,vec2 xy){
   vec2 q=(xy-P.xy)/P.zw+.5;
   if(q.x<0.||q.x>1.||q.y<0.||q.y>1.)return vec4(0.);
@@ -122,7 +124,7 @@ vec4 printAt(sampler2D t,vec4 P,vec2 xy){
   vec3 n=normalize(vON);
   vec4 pr=vec4(0.);
   if(gl_FrontFacing){
-    float fF=smoothstep(.05,.3,n.z),fB=smoothstep(.05,.3,-n.z);
+    float fF=smoothstep(.05,.3,n.z),fB=smoothstep(uFB.x,uFB.y,-normalize(vSN).z);
     if(fF>0.){vec4 c=printAt(uFront,uF,vec2(vOP.x,vOP.y));c.a*=fF;pr=c;}
     if(fB>0.){vec4 c=printAt(uBack,uB,vec2(-vFl.x+2.*uB.x,vFl.y));c.a*=fB;pr=mix(pr,c,c.a);}
   }
@@ -131,7 +133,7 @@ vec4 printAt(sampler2D t,vec4 P,vec2 xy){
   if(!gl_FrontFacing)diffuseColor.rgb*=.45;
   if(uDebug>.5){vec2 g=abs(fract(vOP.xy*4.)-.5);float l=step(.47,max(g.x,g.y));vec2 g2=abs(fract(vOP.xy)-.5);float l2=step(.485,max(g2.x,g2.y));
     diffuseColor.rgb=mix(diffuseColor.rgb,vec3(0.,1.,.3),l*.5);diffuseColor.rgb=mix(diffuseColor.rgb,vec3(1.,1.,0.),l2);}
-}`);
+}`).replace("#include <opaque_fragment>","#include <opaque_fragment>\ngl_FragColor.rgb*=vAO;");
   };
   return m;
 }
@@ -213,6 +215,126 @@ function flatten(geo,it){
     }
   }
   geo.setAttribute("aFlat",new THREE.BufferAttribute(F,2));
+  if(!geo.attributes.aSN)geo.setAttribute("aSN",geo.attributes.normal.clone());
+  if(!geo.attributes.aAO)geo.setAttribute("aAO",new THREE.BufferAttribute(new Float32Array(n).fill(1),1));
+}
+
+// ---- repairs (tee back + side slits, hoodie seams) ----
+// areas are given in the template's own -1..1 units and mapped onto the baked positions
+function rawMap(geo,R){
+  const a=geo.attributes.position.array,n=geo.attributes.position.count,mn=[1e9,1e9,1e9],mx=[-1e9,-1e9,-1e9];
+  for(let i=0;i<n;i++)for(let c=0;c<3;c++){const v=a[i*3+c];if(v<mn[c])mn[c]=v;if(v>mx[c])mx[c]=v}
+  const s=[0,1,2].map(c=>(mx[c]-mn[c])/(R.max[c]-R.min[c]));
+  return {mn,mx,s,raw:(i,c)=>R.min[c]+(a[i*3+c]-mn[c])/s[c],model:(v,c)=>mn[c]+(v-R.min[c])*s[c]};
+}
+// one number per position, so points split only for the texture count as one
+function weldIds(geo){
+  const a=geo.attributes.position.array,n=geo.attributes.position.count,id=new Int32Array(n),key=new Map();
+  for(let i=0;i<n;i++){const k=Math.round(a[i*3]*1e5)+","+Math.round(a[i*3+1]*1e5)+","+Math.round(a[i*3+2]*1e5);let v=key.get(k);if(v===undefined){v=key.size;key.set(k,v)}id[i]=v}
+  return {id,count:key.size};
+}
+// area-weighted normals of the surface with the texture seams welded shut
+function weldedNormals(geo){
+  const a=geo.attributes.position.array,n=geo.attributes.position.count,I=geo.index.array,{id,count}=weldIds(geo),S=new Float64Array(count*3);
+  for(let f=0;f<I.length;f+=3){const p=I[f],q=I[f+1],r=I[f+2];
+    const ux=a[q*3]-a[p*3],uy=a[q*3+1]-a[p*3+1],uz=a[q*3+2]-a[p*3+2],vx=a[r*3]-a[p*3],vy=a[r*3+1]-a[p*3+1],vz=a[r*3+2]-a[p*3+2];
+    const nx=uy*vz-uz*vy,ny=uz*vx-ux*vz,nz=ux*vy-uy*vx;for(const v of [id[p],id[q],id[r]]){S[v*3]+=nx;S[v*3+1]+=ny;S[v*3+2]+=nz}}
+  const N=new Float32Array(n*3);
+  for(let i=0;i<n;i++){const v=id[i],l=Math.hypot(S[v*3],S[v*3+1],S[v*3+2])||1;N[i*3]=S[v*3]/l;N[i*3+1]=S[v*3+1]/l;N[i*3+2]=S[v*3+2]/l}
+  return N;
+}
+// shortest distances across the cloth from a set of start points (up to a limit)
+function clothDist(adj,pos,starts,limit){
+  const m=adj.length,D=new Float64Array(m).fill(Infinity),H=[];
+  const push=(e)=>{H.push(e);let i=H.length-1;while(i>0){const q=(i-1)>>1;if(H[q][0]<=H[i][0])break;[H[q],H[i]]=[H[i],H[q]];i=q}};
+  const pop=()=>{const top=H[0],last=H.pop();if(H.length){H[0]=last;let i=0;for(;;){const l=2*i+1,r=l+1;let k=i;if(l<H.length&&H[l][0]<H[k][0])k=l;if(r<H.length&&H[r][0]<H[k][0])k=r;if(k===i)break;[H[k],H[i]]=[H[i],H[k]];i=k}}return top};
+  for(const s of starts){D[s]=0;push([0,s])}
+  while(H.length){const [d,v]=pop();if(d>D[v]||d>limit)continue;
+    for(const u of adj[v]){const w=d+Math.hypot(pos[u*3]-pos[v*3],pos[u*3+1]-pos[v*3+1],pos[u*3+2]-pos[v*3+2]);if(w<D[u]){D[u]=w;push([w,u])}}}
+  return D;
+}
+// the tee's back hangs in two deep folds that swallow strips of the print (and, where the cloth turns edge-on, show
+// as dark lines through it). Across the print area the back panel is eased onto a smooth curve fitted to it; the
+// folds stay in the shading, the seams and everything outside the area stay exactly where they were, and the
+// print is laid along the cloth so it wraps around the sides instead of stretching.
+function softenBack(geo,S){
+  const P=geo.attributes.position,a=P.array,n=P.count,M=rawMap(geo,S),raw=M.raw,I=geo.index.array;
+  const {id,count:m}=weldIds(geo),pos=new Float64Array(m*3);for(let i=0;i<n;i++)for(let c=0;c<3;c++)pos[id[i]*3+c]=a[i*3+c];
+  const ec=new Map();for(let f=0;f<I.length;f+=3)for(let k=0;k<3;k++){const p=id[I[f+k]],q=id[I[f+(k+1)%3]],key=p<q?p*m+q:q*m+p;ec.set(key,(ec.get(key)||0)+1)}
+  const adj=Array.from({length:m},()=>[]),edge=[];
+  for(const [key,c] of ec){const p=Math.floor(key/m),q=key%m;adj[p].push(q);adj[q].push(p);if(c===1)edge.push(p,q)}
+  // back panel: nearer, across the cloth, to the middle of the back than to the middle of the front
+  let z0=1e9,z1=-1e9;for(let v=0;v<m;v++){z0=Math.min(z0,pos[v*3+2]);z1=Math.max(z1,pos[v*3+2])}
+  const cx=(M.mn[0]+M.mx[0])/2,cy=(M.mn[1]+M.mx[1])/2;
+  const seed=(zt)=>{let b=0,bd=1e9;for(let v=0;v<m;v++){const d=Math.hypot(pos[v*3]-cx,pos[v*3+1]-cy,(pos[v*3+2]-zt)*3);if(d<bd){bd=d;b=v}}return b};
+  const DB=clothDist(adj,pos,[seed(z0)],Infinity),DF=clothDist(adj,pos,[seed(z1)],Infinity);
+  // distance from the open edges (side seams, collar, hem): nothing moves at a seam
+  const lim=S.seam*M.s[1],DE=clothDist(adj,pos,edge,lim);
+  const sm=(e0,e1,x)=>{const t=Math.max(0,Math.min(1,(x-e0)/(e1-e0)));return t*t*(3-2*t)},B=S.box,mg=S.margin;
+  const bk=new Uint8Array(n),wt=new Float32Array(n);
+  for(let i=0;i<n;i++){const v=id[i];if(!(DB[v]<DF[v]))continue;bk[i]=1;const x=raw(i,0),y=raw(i,1);
+    wt[i]=sm(B[0],B[0]+mg,x)*sm(B[1],B[1]-mg,x)*sm(B[2],B[2]+mg,y)*sm(B[3],B[3]-mg,y)*sm(0,lim,DE[v])}
+  // least squares z = c . [1,x,y,x2,xy,y2,x4] over the back panel inside the area
+  const K=7,A=Array.from({length:K},()=>new Float64Array(K)),r=new Float64Array(K),f=(x,y)=>[1,x,y,x*x,x*y,y*y,x*x*x*x];
+  for(let i=0;i<n;i++){if(!bk[i])continue;const x=raw(i,0),y=raw(i,1);if(x<B[0]||x>B[1]||y<B[2]||y>B[3])continue;const v=f(x,y),z=a[i*3+2];
+    for(let p=0;p<K;p++){r[p]+=v[p]*z;for(let q=0;q<K;q++)A[p][q]+=v[p]*v[q]}}
+  for(let p=0;p<K;p++){let piv=p;for(let q=p+1;q<K;q++)if(Math.abs(A[q][p])>Math.abs(A[piv][p]))piv=q;[A[p],A[piv]]=[A[piv],A[p]];[r[p],r[piv]]=[r[piv],r[p]];
+    for(let q=p+1;q<K;q++){const g=A[q][p]/A[p][p];for(let s=p;s<K;s++)A[q][s]-=g*A[p][s];r[q]-=g*r[p]}}
+  const cf=new Float64Array(K);for(let p=K-1;p>=0;p--){let s=r[p];for(let q=p+1;q<K;q++)s-=A[p][q]*cf[q];cf[p]=s/A[p][p]}
+  const zf=(x,y)=>{const v=f(x,y);let z=0;for(let p=0;p<K;p++)z+=cf[p]*v[p];return z};
+  const N0=weldedNormals(geo);
+  for(let i=0;i<n;i++)if(wt[i])a[i*3+2]+=wt[i]*(zf(raw(i,0),raw(i,1))-a[i*3+2]);
+  P.needsUpdate=true;
+  const N1=weldedNormals(geo),NA=geo.attributes.normal,SN=geo.attributes.aSN,FL=geo.attributes.aFlat;
+  // across the smooth curve, x is measured along the cloth from the middle of the print
+  const sx=M.s[0],xm=S.printX,xr=(xm-M.mn[0])/sx+S.min[0];
+  const dz=(x,y)=>(cf[1]+2*cf[3]*x+cf[4]*y+4*cf[6]*x*x*x);
+  const along=(x,y)=>{const N=24,h=(x-xr)/N;let s=0;for(let k=0;k<=N;k++){const t=xr+h*k,w=(k===0||k===N)?1:(k%2?4:2);s+=w*Math.sqrt(sx*sx+dz(t,y)*dz(t,y))}return xm+s*h/3};
+  for(let i=0;i<n;i++){if(!wt[i])continue;
+    const ox=NA.getX(i),oy=NA.getY(i),oz=NA.getZ(i);let x=ox+N1[i*3]-N0[i*3],y=oy+N1[i*3+1]-N0[i*3+1],z=oz+N1[i*3+2]-N0[i*3+2],l=Math.hypot(x,y,z)||1;x/=l;y/=l;z/=l;
+    SN.setXYZ(i,x,y,z);
+    const k=S.keep;let lx=x+(ox-x)*k,ly=y+(oy-y)*k,lz=z+(oz-z)*k;l=Math.hypot(lx,ly,lz)||1;NA.setXYZ(i,lx/l,ly/l,lz/l)}
+  // the back print is laid along the cloth over the whole back panel: it wraps round the sides instead of being
+  // stretched across the steep cloth there (or showing up twice where the side folds back)
+  for(let i=0;i<n;i++)if(bk[i])FL.setX(i,along(raw(i,0),raw(i,1)));
+  NA.needsUpdate=SN.needsUpdate=FL.needsUpdate=true;geo.computeBoundingBox();geo.computeBoundingSphere();
+}
+// add new points and triangles: each new point copies every attribute of an existing point and may get its own
+// position / texture position; triangles use existing point numbers, or -1-k for new point k
+function addGeometry(geo,src,pos,uv,tris){
+  const n=geo.attributes.position.count,m=src.length;
+  for(const name of Object.keys(geo.attributes)){const A=geo.attributes[name],s=A.itemSize,B=new Float32Array((n+m)*s);
+    for(let i=0;i<n;i++)for(let c=0;c<s;c++)B[i*s+c]=A.getComponent(i,c);
+    for(let k=0;k<m;k++)for(let c=0;c<s;c++)B[(n+k)*s+c]=A.getComponent(src[k],c);
+    geo.setAttribute(name,new THREE.BufferAttribute(B,s))}
+  if(pos){const P=geo.attributes.position.array;for(let k=0;k<m;k++)for(let c=0;c<3;c++)P[(n+k)*3+c]=pos[k*3+c]}
+  if(uv){const U=geo.attributes.uv.array;for(let k=0;k<m;k++){U[(n+k)*2]=uv[k*2];U[(n+k)*2+1]=uv[k*2+1]}}
+  const I=geo.index.array,J=new Uint32Array(I.length+tris.length);J.set(I);
+  for(let t=0;t<tris.length;t++){const v=tris[t];J[I.length+t]=v>=0?v:n+(-v-1)}
+  geo.setIndex(new THREE.BufferAttribute(J,1));geo.computeBoundingBox();geo.computeBoundingSphere();
+}
+// the tee's side seams stop short of the hem, leaving an open triangle at each side: fill each with cloth
+function fillVents(geo,V){
+  const src=[],uv=[];for(let k=0;k<V.v.length;k+=3){src.push(V.v[k]);uv.push(V.v[k+1],V.v[k+2])}
+  addGeometry(geo,src,null,uv,V.f);
+}
+const b64=(s,T)=>{const b=atob(s),u=new Uint8Array(b.length);for(let i=0;i<b.length;i++)u[i]=b.charCodeAt(i);return new T(u.buffer)};
+// hoodie, after hoodie-fix.json: a few points whose normals pointed the wrong way (they lit up as red specks),
+// strips that close the gaps where the sleeves meet the body (the inside showed through as a ladder of slits),
+// and a soft shadow down those creases
+function hoodieFix2(geo,F){
+  if(geo.attributes.position.count!==F.n0)return;
+  const M=rawMap(geo,{min:[-.952,-1,-.329],max:[.952,1,.329]}),NA=geo.attributes.normal;
+  F.nfix.i.forEach((i,j)=>{const x=F.nfix.n[j*3]/M.s[0],y=F.nfix.n[j*3+1]/M.s[1],z=F.nfix.n[j*3+2]/M.s[2],l=Math.hypot(x,y,z)||1;NA.setXYZ(i,x/l,y/l,z/l)});
+  // strip points: source point, position in the template's -1..1 units (x32767); triangles: new points as 32768+k
+  const src=b64(F.strip.src,Uint16Array),rp=b64(F.strip.pos,Int16Array),pos=new Float32Array(rp.length);
+  for(let k=0;k<rp.length;k++)pos[k]=M.model(rp[k]/32767,k%3);
+  addGeometry(geo,Array.from(src),pos,null,Array.from(b64(F.strip.f,Uint16Array),v=>v<32768?v:-(v-32768)-1));
+  // smooth normals along the strips and the edges they hang from
+  const NW=weldedNormals(geo),NB=geo.attributes.normal,n0=F.n0,fix=new Set(src);for(let i=n0;i<NB.count;i++)fix.add(i);
+  for(const i of fix)NB.setXYZ(i,NW[i*3],NW[i*3+1],NW[i*3+2]);
+  const sh=b64(F.shade,Uint8Array),AO=new Float32Array(NB.count).fill(1);for(let i=0;i<Math.min(sh.length,AO.length);i++)AO[i]=sh[i]/255;
+  geo.setAttribute("aAO",new THREE.BufferAttribute(AO,1));
 }
 
 async function build(s,it){
@@ -232,7 +354,10 @@ async function build(s,it){
   }
   root.children.slice().forEach(c=>{if(!c.isMesh)root.remove(c)});root.updateMatrixWorld(true);
   if(it.fix){try{const F=await (await fetch(BASE+it.fix)).json();meshes.forEach(o=>{if(o.geometry.attributes.position.count===F.n)seal(o.geometry,F)})}catch(e){}}
+  if(it.fix2){try{const F=await (await fetch(BASE+it.fix2)).json();meshes.forEach(o=>hoodieFix2(o.geometry,F))}catch(e){console.warn(e)}}
   meshes.forEach(o=>flatten(o.geometry,it));
+  if(it.soft)meshes.forEach(o=>softenBack(o.geometry,it.soft));
+  if(it.vents)meshes.forEach(o=>fillVents(o.geometry,it.vents));
   // centre on the collar line, sit the hem at the bottom
   const box=new THREE.Box3().setFromObject(root),size=box.getSize(new THREE.Vector3());
   const midX=it.front.cx,midZ=(box.min.z+box.max.z)/2;
