@@ -69,12 +69,12 @@ const fallback=(id)=>`https://static.wixstatic.com/media/${id}~mv2.png/v1/fit/w_
 const ITEMS=[
   {name:"Do You Communicate? Oversized T-Shirt",slug:"do-you-communicate-oversized-t-shirt",photo:"b698ec_3ca7a0d2b05544d9ba61cbb3970749c8",
    model:"tee.glb",color:0x1c1c1e,rough:.93,normal:"n-tee.jpg",nRepeat:1,nScale:1.1,start:-25,chest:1.6,
-   front:{img:"p-dyc-front.webp",cx:.5,cy:2.65,w:.62},back:{img:"p-dyc-back.webp",cx:.15,cy:1.98,w:1.5,h:1.25},stitch:{min:[-.912,-1,-.475],max:[.912,1,.475],box:[.36,.7,-.96,-.7]},backPanel:1,backFit:{min:[-.912,-1,-.475],max:[.912,1,.475],box:[-.56,.5,-.8,.82],margin:.16}},
+   front:{img:"p-dyc-front.webp",cx:.5,cy:2.65,w:.62},back:{img:"p-dyc-back.webp",cx:.15,cy:1.98,w:1.5,h:1.25},flat:{min:[-.912,-1,-.475],max:[.912,1,.475],box:[-.62,.56,-.6,.82],c:[-.03,.13]},flatIters:600},
   {name:"Couch Chair Sweatshirt",slug:"couch-chair-sweatshirt",photo:"b698ec_483a6f7bc7b74f1697f4babae9083c4c",
    model:"sweat.glb",color:0xcdc3b4,rough:.95,normal:"n-knit.jpg",nRepeat:9,nScale:.7,start:95,chest:1.64,
    front:{img:"p-couch-front.webp",cx:.3,cy:1.88,w:1.32},back:{img:"p-couch-back.webp",cx:.3,cy:1.88,w:1.22}},
   {name:"LilacLove Hoodie",slug:"lilaclove-hoodie",photo:"b698ec_a7b92689839442fca8c7eb13247d67e4",
-   model:"hoodie.glb",fix:"hoodie-fix.json",soft:{min:[-.952,-1,-.329],max:[.952,1,.329],box:[.3,.7,-.45,.15],r:.1},tuck:{min:[-.952,-1,-.329],max:[.952,1,.329],cuffX:.75,cuffY:-.85,r:.06,off:.012},relax:{min:[-.952,-1,-.329],max:[.952,1,.329],boxes:[[-.7,-.25,-.85,.3,-.4,.4],[.25,.7,-.85,.3,-.4,.4]],iters:30},color:0x3a3a3d,rough:.97,normal:"n-fleece.jpg",nRepeat:7,nScale:.9,wash:"wash.jpg",washRepeat:2.2,start:215,chest:.92,
+   model:"hoodie.glb",fix:"hoodie-fix.json",color:0x3a3a3d,rough:.97,normal:"n-fleece.jpg",nRepeat:7,nScale:.9,wash:"wash.jpg",washRepeat:2.2,start:215,chest:.92,
    front:{img:"p-hood-front.webp",cx:0,cy:.0,w:.62},back:{img:"p-hood-back.webp",cx:0,cy:-.07,w:.7}}
 ];
 const reduce=matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -100,17 +100,16 @@ function clothMaterial(it,T){
     uFront:{value:T.front},uBack:{value:T.back},uWash:{value:T.wash||null},uHasWash:{value:T.wash?1:0},uWashRep:{value:it.washRepeat||1},
     uF:{value:new THREE.Vector4(it.front.cx,it.front.cy,it.front.w,it.front.w*asp(T.front))},
     uB:{value:new THREE.Vector4(it.back.cx,it.back.cy,it.back.w,it.back.w*asp(T.back))},
-    uDebug:{value:Q.has("panels")?2:(DEBUG?1:0)},
-    uIn:{value:it.inside!=null?it.inside:.45}
+    uDebug:{value:DEBUG?1:0}
   };
   m.onBeforeCompile=(sh)=>{
     Object.assign(sh.uniforms,U);
-    sh.vertexShader=sh.vertexShader.replace("#include <common>","#include <common>\nvarying vec3 vOP;varying vec3 vON;varying vec2 vUV0;attribute vec2 aFlat;varying vec2 vFl;attribute float aBk;varying float vBk;")
-      .replace("#include <begin_vertex>","#include <begin_vertex>\nvOP=position;vON=normal;vUV0=uv;vFl=aFlat;vBk=aBk;");
+    sh.vertexShader=sh.vertexShader.replace("#include <common>","#include <common>\nvarying vec3 vOP;varying vec3 vON;varying vec2 vUV0;attribute vec2 aFlat;varying vec2 vFl;")
+      .replace("#include <begin_vertex>","#include <begin_vertex>\nvOP=position;vON=normal;vUV0=uv;vFl=aFlat;");
     sh.fragmentShader=sh.fragmentShader.replace("#include <common>",`#include <common>
-varying vec3 vOP;varying vec3 vON;varying vec2 vUV0;varying vec2 vFl;varying float vBk;
+varying vec3 vOP;varying vec3 vON;varying vec2 vUV0;varying vec2 vFl;
 uniform sampler2D uFront;uniform sampler2D uBack;uniform sampler2D uWash;uniform float uHasWash;uniform float uWashRep;
-uniform vec4 uF;uniform vec4 uB;uniform float uDebug;uniform float uIn;
+uniform vec4 uF;uniform vec4 uB;uniform float uDebug;
 vec4 printAt(sampler2D t,vec4 P,vec2 xy){
   vec2 q=(xy-P.xy)/P.zw+.5;
   if(q.x<0.||q.x>1.||q.y<0.||q.y>1.)return vec4(0.);
@@ -125,12 +124,11 @@ vec4 printAt(sampler2D t,vec4 P,vec2 xy){
   if(gl_FrontFacing){
     float fF=smoothstep(.05,.3,n.z),fB=smoothstep(.05,.3,-n.z);
     if(fF>0.){vec4 c=printAt(uFront,uF,vec2(vOP.x,vOP.y));c.a*=fF;pr=c;}
-    fB*=step(.5,vBk);if(uDebug>1.5)diffuseColor.rgb=mix(vec3(.1,.6,.2),vec3(.7,.1,.6),vBk);
     if(fB>0.){vec4 c=printAt(uBack,uB,vec2(-vFl.x+2.*uB.x,vFl.y));c.a*=fB;pr=mix(pr,c,c.a);}
   }
   vec3 ink=pr.rgb*mix(1.,wash,.6);
   diffuseColor.rgb=mix(diffuseColor.rgb,ink,pr.a*.97);
-  if(!gl_FrontFacing)diffuseColor.rgb*=uIn;
+  if(!gl_FrontFacing)diffuseColor.rgb*=.45;
   if(uDebug>.5){vec2 g=abs(fract(vOP.xy*4.)-.5);float l=step(.47,max(g.x,g.y));vec2 g2=abs(fract(vOP.xy)-.5);float l2=step(.485,max(g2.x,g2.y));
     diffuseColor.rgb=mix(diffuseColor.rgb,vec3(0.,1.,.3),l*.5);diffuseColor.rgb=mix(diffuseColor.rgb,vec3(1.,1.,0.),l2);}
 }`);
@@ -174,7 +172,7 @@ function seal(geo,F){
 function flatten(geo,it){
   const P=geo.attributes.position,n=P.count,a=P.array,F=new Float32Array(n*2);
   for(let i=0;i<n;i++){F[i*2]=a[i*3];F[i*2+1]=a[i*3+1]}
-  if(it.flat&&!Q.has("noflat")){
+  if(it.flat){
     // raw model box (before the template's own scale) so the area below is in the model's units
     const R=it.flat,mn=[1e9,1e9,1e9],mx=[-1e9,-1e9,-1e9];
     for(let i=0;i<n;i++)for(let c=0;c<3;c++){const v=a[i*3+c];if(v<mn[c])mn[c]=v;if(v>mx[c])mx[c]=v}
@@ -214,132 +212,7 @@ function flatten(geo,it){
       free.forEach((v,j)=>F[v*2+c]=x[j]);
     }
   }
-  // which vertices belong to the back panel (the piece nearest the middle of the back): the back print stays on it
-  const bk=new Float32Array(n).fill(1);
-  if(it.backPanel){
-    // the side seams are open, so from the middle of the back the front panel is only reachable over the shoulders:
-    // a point is on the back panel if it is nearer (across the cloth) to the middle of the back than to the middle of the front
-    const I=geo.index.array,adj=Array.from({length:n},()=>[]);
-    for(let f=0;f<I.length;f+=3)for(let k=0;k<3;k++){const p=I[f+k],q=I[f+(k+1)%3];adj[p].push(q);adj[q].push(p)}
-    let z0=1e9,z1=-1e9,x0=1e9,x1=-1e9,y0=1e9,y1=-1e9;for(let i=0;i<n;i++){z0=Math.min(z0,a[i*3+2]);z1=Math.max(z1,a[i*3+2]);x0=Math.min(x0,a[i*3]);x1=Math.max(x1,a[i*3]);y0=Math.min(y0,a[i*3+1]);y1=Math.max(y1,a[i*3+1])}
-    const seed=(zt)=>{let b=0,bd=1e9;const cx=(x0+x1)/2,cy=y0+(y1-y0)*.5;for(let i=0;i<n;i++){const d=Math.hypot(a[i*3]-cx,a[i*3+1]-cy,(a[i*3+2]-zt)*3);if(d<bd){bd=d;b=i}}return b};
-    const dij=(s)=>{const D=new Float64Array(n).fill(Infinity);D[s]=0;const H=[[0,s]];
-      const push=(e)=>{H.push(e);let i=H.length-1;while(i>0){const q=(i-1)>>1;if(H[q][0]<=H[i][0])break;[H[q],H[i]]=[H[i],H[q]];i=q}};
-      const pop=()=>{const top=H[0],last=H.pop();if(H.length){H[0]=last;let i=0;for(;;){const l=2*i+1,r=l+1;let m=i;if(l<H.length&&H[l][0]<H[m][0])m=l;if(r<H.length&&H[r][0]<H[m][0])m=r;if(m===i)break;[H[m],H[i]]=[H[i],H[m]];i=m}}return top};
-      while(H.length){const [d,v]=pop();if(d>D[v])continue;for(const u of adj[v]){const w=d+Math.hypot(a[u*3]-a[v*3],a[u*3+1]-a[v*3+1],a[u*3+2]-a[v*3+2]);if(w<D[u]){D[u]=w;push([w,u])}}}return D};
-    const DB=dij(seed(z0)),DF=dij(seed(z1));
-    for(let i=0;i<n;i++)bk[i]=DB[i]<DF[i]?1:0}
-  geo.setAttribute("aBk",new THREE.BufferAttribute(bk,1));
-  // smooth out the big lobes across the back (they hide strips of the print as it turns): inside the print area the back
-  // panel is eased onto a smooth curved surface fitted to it, fading back to the original cloth near the seams
-  if(it.backFit){const R=it.backFit,mn=[1e9,1e9,1e9],mx=[-1e9,-1e9,-1e9];
-    for(let i=0;i<n;i++)for(let c=0;c<3;c++){const v=a[i*3+c];if(v<mn[c])mn[c]=v;if(v>mx[c])mx[c]=v}
-    const raw=(i,c)=>R.min[c]+(a[i*3+c]-mn[c])*(R.max[c]-R.min[c])/(mx[c]-mn[c]),sm=(e0,e1,x)=>{const t=Math.max(0,Math.min(1,(x-e0)/(e1-e0)));return t*t*(3-2*t)};
-    const wt=new Float32Array(n),B=R.box,mg=R.margin;
-    for(let i=0;i<n;i++){if(!bk[i])continue;const x=raw(i,0),y=raw(i,1);wt[i]=sm(B[0],B[0]+mg,x)*sm(B[1],B[1]-mg,x)*sm(B[2],B[2]+mg,y)*sm(B[3],B[3]-mg,y)}
-    // least squares z = c . [1,x,y,x2,xy,y2,x4] over the back panel inside the box
-    const K=7,M=Array.from({length:K},()=>new Float64Array(K)),r=new Float64Array(K),f=(x,y)=>[1,x,y,x*x,x*y,y*y,x*x*x*x];
-    for(let i=0;i<n;i++){if(!bk[i])continue;const x=raw(i,0),y=raw(i,1);if(x<B[0]||x>B[1]||y<B[2]||y>B[3])continue;const v=f(x,y),z=a[i*3+2];for(let p=0;p<K;p++){r[p]+=v[p]*z;for(let q=0;q<K;q++)M[p][q]+=v[p]*v[q]}}
-    for(let p=0;p<K;p++){let piv=p;for(let q=p+1;q<K;q++)if(Math.abs(M[q][p])>Math.abs(M[piv][p]))piv=q;[M[p],M[piv]]=[M[piv],M[p]];[r[p],r[piv]]=[r[piv],r[p]];
-      for(let q=p+1;q<K;q++){const g=M[q][p]/M[p][p];for(let s=p;s<K;s++)M[q][s]-=g*M[p][s];r[q]-=g*r[p]}}
-    const cf=new Float64Array(K);for(let p=K-1;p>=0;p--){let s=r[p];for(let q=p+1;q<K;q++)s-=M[p][q]*cf[q];cf[p]=s/M[p][p]}
-    for(let i=0;i<n;i++){if(!wt[i])continue;const v=f(raw(i,0),raw(i,1));let z=0;for(let p=0;p<K;p++)z+=cf[p]*v[p];a[i*3+2]+=wt[i]*(z-a[i*3+2])}
-    P.needsUpdate=true;geo.computeVertexNormals();geo.computeBoundingBox();geo.computeBoundingSphere();
-    for(let i=0;i<n;i++){F[i*2]=a[i*3];F[i*2+1]=a[i*3+1]}}
   geo.setAttribute("aFlat",new THREE.BufferAttribute(F,2));
-}
-
-// smooth the cloth inside a box (model units, like it.flat): takes out deep pleats behind a print and the
-// sawtooth where sleeve and body panels cross at a seam; the edge of the area is held in place
-function relax(geo,R){
-  const P=geo.attributes.position,n=P.count,a=P.array,mn=[1e9,1e9,1e9],mx=[-1e9,-1e9,-1e9];
-  for(let i=0;i<n;i++)for(let c=0;c<3;c++){const v=a[i*3+c];if(v<mn[c])mn[c]=v;if(v>mx[c])mx[c]=v}
-  const raw=(i,c)=>R.min[c]+(a[i*3+c]-mn[c])*(R.max[c]-R.min[c])/(mx[c]-mn[c]);
-  const key=new Map(),id=new Int32Array(n);
-  for(let i=0;i<n;i++){const k=Math.round(a[i*3]*1e4)+","+Math.round(a[i*3+1]*1e4)+","+Math.round(a[i*3+2]*1e4);let v=key.get(k);if(v===undefined){v=key.size;key.set(k,v)}id[i]=v}
-  const m=key.size,X=new Float64Array(m*3),inA=new Uint8Array(m),nb=Array.from({length:m},()=>[]);
-  for(let i=0;i<n;i++){const v=id[i];for(let c=0;c<3;c++)X[v*3+c]=a[i*3+c];
-    for(const b of R.boxes){const x=raw(i,0),y=raw(i,1),z=raw(i,2);if(x>b[0]&&x<b[1]&&y>b[2]&&y<b[3]&&z>b[4]&&z<b[5])inA[v]=1}}
-  const I=geo.index.array;for(let f=0;f<I.length;f+=3){const p=id[I[f]],q=id[I[f+1]],r=id[I[f+2]];nb[p].push(q,r);nb[q].push(p,r);nb[r].push(p,q)}
-  const free=[];for(let v=0;v<m;v++){if(!inA[v])continue;let e=false;for(const u of nb[v])if(!inA[u]){e=true;break}if(!e)free.push(v)}
-  const Y=new Float64Array(m*3);
-  const step=(lam)=>{for(const v of free){const l=nb[v];let sx=0,sy=0,sz=0;for(const u of l){sx+=X[u*3];sy+=X[u*3+1];sz+=X[u*3+2]}const k=l.length;
-      Y[v*3]=X[v*3]+lam*(sx/k-X[v*3]);Y[v*3+1]=X[v*3+1]+lam*(sy/k-X[v*3+1]);Y[v*3+2]=X[v*3+2]+lam*(sz/k-X[v*3+2])}
-    for(const v of free){X[v*3]=Y[v*3];X[v*3+1]=Y[v*3+1];X[v*3+2]=Y[v*3+2]}};
-  for(let k=0;k<R.iters;k++){step(.5);step(-.53)}
-  if(Q.has("rlog"))console.warn("relax",n,m,free.length,inA.reduce((s,v)=>s+v,0));
-  for(let i=0;i<n;i++)for(let c=0;c<3;c++)a[i*3+c]=X[id[i]*3+c];P.needsUpdate=true;
-  // normals from the welded surface so texture seams don't show as creases
-  const N=new Float64Array(m*3);for(let f=0;f<I.length;f+=3){const p=id[I[f]],q=id[I[f+1]],r=id[I[f+2]];
-    const ux=X[q*3]-X[p*3],uy=X[q*3+1]-X[p*3+1],uz=X[q*3+2]-X[p*3+2],vx=X[r*3]-X[p*3],vy=X[r*3+1]-X[p*3+1],vz=X[r*3+2]-X[p*3+2];
-    const nx=uy*vz-uz*vy,ny=uz*vx-ux*vz,nz=ux*vy-uy*vx;for(const v of [p,q,r]){N[v*3]+=nx;N[v*3+1]+=ny;N[v*3+2]+=nz}}
-  const NA=geo.attributes.normal;
-  for(let i=0;i<n;i++){const v=id[i];if(!inA[v])continue;const l=Math.hypot(N[v*3],N[v*3+1],N[v*3+2])||1;
-    const o=Math.sign(N[v*3]*NA.getX(i)+N[v*3+1]*NA.getY(i)+N[v*3+2]*NA.getZ(i))||1;NA.setXYZ(i,o*N[v*3]/l,o*N[v*3+1]/l,o*N[v*3+2]/l)}
-  NA.needsUpdate=true;geo.computeBoundingBox();geo.computeBoundingSphere();
-}
-
-// stitch the side vents shut: the template's front and back hems leave an open slit at each side; a strip of new
-// triangles is woven between the front edge and the back edge of each slit (no existing points move)
-function stitch(geo,Z){
-  const P=geo.attributes.position,n=P.count,a=P.array,mn=[1e9,1e9,1e9],mx=[-1e9,-1e9,-1e9];
-  for(let i=0;i<n;i++)for(let c=0;c<3;c++){const v=a[i*3+c];if(v<mn[c])mn[c]=v;if(v>mx[c])mx[c]=v}
-  const raw=(i,c)=>Z.min[c]+(a[i*3+c]-mn[c])*(Z.max[c]-Z.min[c])/(mx[c]-mn[c]);
-  const I=geo.index.array,ec=new Map();for(let f=0;f<I.length;f+=3)for(let k=0;k<3;k++){const p=I[f+k],q=I[f+(k+1)%3],key=p<q?p*n+q:q*n+p;ec.set(key,(ec.get(key)||0)+1)}
-  const bset=new Set();for(const [k,c] of ec)if(c===1){bset.add(Math.floor(k/n));bset.add(k%n)}
-  const add=[];
-  for(const side of [-1,1]){
-    const cand=[...bset].filter(i=>{const x=raw(i,0)*side,y=raw(i,1);return x>Z.box[0]&&x<Z.box[1]&&y>Z.box[2]&&y<Z.box[3]});
-    if(cand.length<4)continue;
-    let z0=1e9,z1=-1e9;for(const i of cand){z0=Math.min(z0,raw(i,2));z1=Math.max(z1,raw(i,2))}const zs=(z0+z1)/2;
-    const F=cand.filter(i=>raw(i,2)>zs).sort((p,q)=>a[q*3+1]-a[p*3+1]),B=cand.filter(i=>raw(i,2)<=zs).sort((p,q)=>a[q*3+1]-a[p*3+1]);
-    if(F.length<2||B.length<2)continue;
-    const d=(p,q)=>Math.hypot(a[p*3]-a[q*3],a[p*3+1]-a[q*3+1],a[p*3+2]-a[q*3+2]);let i=0,j=0;
-    while(i<F.length-1||j<B.length-1){if(j>=B.length-1||(i<F.length-1&&d(F[i+1],B[j])<d(F[i],B[j+1]))){add.push(F[i],F[i+1],B[j]);i++}else{add.push(F[i],B[j+1],B[j]);j++}}
-  }
-  if(!add.length)return;
-  const J=new Uint32Array(I.length+add.length);J.set(I);J.set(add,I.length);geo.setIndex(new THREE.BufferAttribute(J,1));
-}
-
-// tuck the sleeves under the body at the armholes: the template's sleeves are separate pieces whose edges sit exactly on
-// the body, so the two surfaces flicker through each other in a sawtooth; sleeve points near the body move slightly inward
-function tuck(geo,T){
-  const P=geo.attributes.position,N=geo.attributes.normal,n=P.count,a=P.array,mn=[1e9,1e9,1e9],mx=[-1e9,-1e9,-1e9];
-  for(let i=0;i<n;i++)for(let c=0;c<3;c++){const v=a[i*3+c];if(v<mn[c])mn[c]=v;if(v>mx[c])mx[c]=v}
-  const sc=(mx[0]-mn[0])/(T.max[0]-T.min[0]),raw=(i,c)=>T.min[c]+(a[i*3+c]-mn[c])*(T.max[c]-T.min[c])/(mx[c]-mn[c]);
-  const I=geo.index.array,par=new Int32Array(n);for(let i=0;i<n;i++)par[i]=i;const fd=x=>{while(par[x]!==x){par[x]=par[par[x]];x=par[x]}return x};
-  for(let f=0;f<I.length;f+=3){const p=fd(I[f]),q=fd(I[f+1]);par[q]=p;const r=fd(I[f+2]);par[r]=fd(p)}
-  const sleeveRoot=new Set();for(let i=0;i<n;i++)if(Math.abs(raw(i,0))>T.cuffX&&raw(i,1)<T.cuffY)sleeveRoot.add(fd(i));
-  if(!sleeveRoot.size)return;
-  const isS=new Uint8Array(n);for(let i=0;i<n;i++)if(sleeveRoot.has(fd(i)))isS[i]=1;
-  // grid of body points
-  const R=T.r*sc,cell=R,G=new Map(),key=(x,y,z)=>Math.floor(x/cell)+","+Math.floor(y/cell)+","+Math.floor(z/cell);
-  for(let i=0;i<n;i++){if(isS[i])continue;const k=key(a[i*3],a[i*3+1],a[i*3+2]);let L=G.get(k);if(!L)G.set(k,L=[]);L.push(i)}
-  let moved=0;
-  for(let i=0;i<n;i++){if(!isS[i])continue;const x=a[i*3],y=a[i*3+1],z=a[i*3+2];let best=R;
-    const cx=Math.floor(x/cell),cy=Math.floor(y/cell),cz=Math.floor(z/cell);
-    for(let dx=-1;dx<=1;dx++)for(let dy=-1;dy<=1;dy++)for(let dz=-1;dz<=1;dz++){const L=G.get((cx+dx)+","+(cy+dy)+","+(cz+dz));if(!L)continue;for(const j of L){const d=Math.hypot(a[j*3]-x,a[j*3+1]-y,a[j*3+2]-z);if(d<best)best=d}}
-    if(best<R){const w=1-best/R,o=T.off*sc*w;a[i*3]-=N.getX(i)*o;a[i*3+1]-=N.getY(i)*o;a[i*3+2]-=N.getZ(i)*o;moved++}}
-  P.needsUpdate=true;if(Q.has("rlog"))console.warn("tuck",sleeveRoot.size,moved);
-}
-
-// even out the shading in the underarm folds: the template pleats the cloth there into tiny accordion folds that light
-// up as a ladder of stripes; averaging the normals over a small radius makes the crease read as one soft shadow
-function softNormals(geo,S){
-  const P=geo.attributes.position,N=geo.attributes.normal,n=P.count,a=P.array,mn=[1e9,1e9,1e9],mx=[-1e9,-1e9,-1e9];
-  for(let i=0;i<n;i++)for(let c=0;c<3;c++){const v=a[i*3+c];if(v<mn[c])mn[c]=v;if(v>mx[c])mx[c]=v}
-  const raw=(i,c)=>S.min[c]+(a[i*3+c]-mn[c])*(S.max[c]-S.min[c])/(mx[c]-mn[c]),sc=(mx[0]-mn[0])/(S.max[0]-S.min[0]),R=S.r*sc;
-  const inBox=i=>{const x=Math.abs(raw(i,0)),y=raw(i,1);return x>S.box[0]&&x<S.box[1]&&y>S.box[2]&&y<S.box[3]};
-  const G=new Map(),key=(x,y,z)=>Math.floor(x/R)+","+Math.floor(y/R)+","+Math.floor(z/R);
-  for(let i=0;i<n;i++){const k=key(a[i*3],a[i*3+1],a[i*3+2]);let L=G.get(k);if(!L)G.set(k,L=[]);L.push(i)}
-  const out=new Float32Array(N.array);let cnt=0;
-  for(let i=0;i<n;i++){if(!inBox(i))continue;const x=a[i*3],y=a[i*3+1],z=a[i*3+2],nx=N.getX(i),ny=N.getY(i),nz=N.getZ(i);let sx=0,sy=0,sz=0;
-    const cx=Math.floor(x/R),cy=Math.floor(y/R),cz=Math.floor(z/R);
-    for(let dx=-1;dx<=1;dx++)for(let dy=-1;dy<=1;dy++)for(let dz=-1;dz<=1;dz++){const L=G.get((cx+dx)+","+(cy+dy)+","+(cz+dz));if(!L)continue;
-      for(const j of L){const d=Math.hypot(a[j*3]-x,a[j*3+1]-y,a[j*3+2]-z);if(d>R)continue;const mx_=N.getX(j),my=N.getY(j),mz=N.getZ(j);
-        if(mx_*nx+my*ny+mz*nz<-.2)continue;const w=1-d/R;sx+=mx_*w;sy+=my*w;sz+=mz*w}}
-    const l=Math.hypot(sx,sy,sz);if(l>0){out[i*3]=sx/l;out[i*3+1]=sy/l;out[i*3+2]=sz/l;cnt++}}
-  N.array.set(out);N.needsUpdate=true;if(Q.has("rlog"))console.warn("soft",cnt);
 }
 
 async function build(s,it){
@@ -358,12 +231,8 @@ async function build(s,it){
     o.position.set(0,0,0);o.quaternion.identity();o.scale.set(1,1,1);o.removeFromParent();root.add(o);o.material=mat;
   }
   root.children.slice().forEach(c=>{if(!c.isMesh)root.remove(c)});root.updateMatrixWorld(true);
-  if(it.fix&&!Q.has("nofix")){try{const F=await (await fetch(BASE+it.fix)).json();meshes.forEach(o=>{if(o.geometry.attributes.position.count===F.n)seal(o.geometry,F)})}catch(e){}}
-  if(it.stitch)meshes.forEach(o=>stitch(o.geometry,it.stitch));
-  if(it.relax)meshes.forEach(o=>relax(o.geometry,it.relax));
-  if(it.tuck)meshes.forEach(o=>tuck(o.geometry,it.tuck));
+  if(it.fix){try{const F=await (await fetch(BASE+it.fix)).json();meshes.forEach(o=>{if(o.geometry.attributes.position.count===F.n)seal(o.geometry,F)})}catch(e){}}
   meshes.forEach(o=>flatten(o.geometry,it));
-  if(it.soft&&!Q.has("nosoft"))meshes.forEach(o=>softNormals(o.geometry,it.soft));
   // centre on the collar line, sit the hem at the bottom
   const box=new THREE.Box3().setFromObject(root),size=box.getSize(new THREE.Vector3());
   const midX=it.front.cx,midZ=(box.min.z+box.max.z)/2;
