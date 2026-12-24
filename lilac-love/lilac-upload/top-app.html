@@ -1705,7 +1705,7 @@ function drawSay(g, h, B) {
   if (k <= .01) return;
   g.save(); g.font = h.fs + 'px "Press Start 2P", monospace';
   const bw = Math.ceil(g.measureText(txt).width) + 10 * p, bh = h.fs + 8 * p, tipX = B.x, tipY = Math.round(h.land.top) - 1;
-  const x0 = Math.round(Math.max(6, Math.min(W - 6 - bw, tipX - bw * .3))), y0 = tipY - 4 * p - bh;
+  const x0 = Math.round(Math.max(6, Math.min(W - 6 - bw, (h.land.l + h.land.r - bw) / 2))), y0 = tipY - 4 * p - bh;   /* centred over the sign */
   g.translate(tipX, tipY); g.scale(k, k); g.translate(-tipX, -tipY);
   const box = (x, y, f) => { g.fillStyle = f; g.fillRect(x + 2 * p, y, bw - 4 * p, bh); g.fillRect(x + p, y + p, bw - 2 * p, bh - 2 * p); g.fillRect(x, y + 2 * p, bw, bh - 4 * p); };
   const bx = Math.max(x0 + 5 * p, Math.min(x0 + bw - 7 * p, tipX + 2 * p));   /* where the tail leaves the bubble */
