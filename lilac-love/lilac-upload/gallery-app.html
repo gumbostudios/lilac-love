@@ -9,6 +9,7 @@
 <style>
 /* LILAC LOVE ART GALLERY: a small first-person gallery.
    - The dogs hang in gold frames on the north and east walls.
+   - Two collages hang inside the south wall, one on each side of the doors.
    - The west wall is the VISITOR WALL: twelve slots. The easel opens the paint app; a new painting takes the slot of
      the oldest one. Each painting is checked by an image-moderation service (Supabase function gallery-post) before it
      goes up; anyone can Report one, which hides it until Lilac looks at it; you can delete your own (same browser).
@@ -122,7 +123,7 @@ input[type=color]{width:52px;height:28px;border:0;background:none;padding:0;curs
   addEventListener("unhandledrejection", function (e) { errs.push(String(e.reason && (e.reason.message || e.reason))); });
   function flat() {
     if (window.__gStarted || document.getElementById("flat")) return;
-    var art = [["dog1","Upon the Ruins"],["dog6","Inner Reflections"],["dog3","Earth's Cradle"],["dog2","An Audience of Wind"],["dog4","Land Fades"],["dog5","Blinding Silence"],["dog7","Diplomatic Failure"]];
+    var art = [["dog1","Upon the Ruins"],["dog6","Inner Reflections"],["dog3","Earth's Cradle"],["dog2","An Audience of Wind"],["dog4","Land Fades"],["dog5","Blinding Silence"],["dog7","Diplomatic Failure"],["lila-collage-1","Lila Collage No. 1","Digital collage"],["lila-collage-2","Lila Collage No. 2","Digital collage"]];
     /* which browser is this, and where does it keep the graphics setting? (sites can't open settings pages themselves,
        so the button copies the address to paste into the address bar) */
     var ua = navigator.userAgent, b;
@@ -138,7 +139,7 @@ input[type=color]{width:52px;height:28px;border:0;background:none;padding:0;curs
       '</ol><div class="btns">' + (b.url ? '<button type="button" id="copySet">COPY SETTINGS LINK</button>' : '') + '<button type="button" class="alt" id="retry3d">TRY 3D AGAIN</button></div><div class="ok" id="copyOk"></div></div>';
     var d = document.createElement("div"); d.id = "flat";
     d.innerHTML = '<a class="x" href="https://www.lilacslair.com" target="_top">EXIT ✕</a><h1>TALL GIRL GALLERY</h1>' + fix + '<div class="grid">' +
-      art.map(function (a) { return '<figure><img src="gallery/' + a[0] + '.jpg" alt="' + a[1] + '" loading="lazy"><figcaption><b>' + a[1] + '</b>2026 · Photographed by Lilac Love</figcaption></figure>'; }).join("") +
+      art.map(function (a) { return '<figure><img src="gallery/' + a[0] + '.jpg" alt="' + a[1] + '" loading="lazy"><figcaption><b>' + a[1] + '</b>2026 · ' + (a[2] || "Photographed by Lilac Love") + '</figcaption></figure>'; }).join("") +
       '</div><div class="why">3D view unavailable in this browser' + (errs.length ? ": " + errs.slice(0, 3).join(" | ").replace(/</g, "&lt;") : (window.__gLoaded ? ": 3D started but did not draw" : ": 3D files did not load")) + '</div>';
     document.body.appendChild(d);
     var i = document.getElementById("intro"); if (i) i.style.display = "none";
@@ -527,6 +528,22 @@ const dogLoads = DOGS.map(d => new Promise(res => loader.load(d.src, tex => {
   res();
 }, undefined, () => res())));
 
+/* the collages: one on each side of the doors, on the inside of the south wall (seen from inside, its +x is to the right) */
+const COLLAGES = [
+  { src: "gallery/lila-collage-1.jpg", title: "Lila Collage No. 1", at: -5.15 },
+  { src: "gallery/lila-collage-2.jpg", title: "Lila Collage No. 2", at: 5.15 }
+];
+const collageLoads = COLLAGES.map(d => new Promise(res => loader.load(d.src, tex => {
+  tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 8;
+  const a = tex.image.width / tex.image.height, H = Math.min(2.2, 3.7 / a), W = H * a;
+  const holder = new THREE.Group(); holder.position.set(d.at, 2.5, 0); wS.add(holder);
+  const pic = new THREE.Mesh(new THREE.PlaneGeometry(W, H), std({ map: tex, roughness: .6 })); pic.position.z = .03; holder.add(pic);
+  holder.add(frame(W, H, "dog")); pool(holder, W, H / 2 + .2);
+  const lb = label(d.title, "2026", "Digital collage"); lb.position.set(W / 2 - .02, -H / 2 - .42, .01); holder.add(lb);
+  pic.userData = { kind: "collage", d, label: "VIEW " + d.title.toUpperCase() }; clickables.push(pic);
+  res();
+}, undefined, () => res())));
+
 /* visitor wall (west): twelve slots and the easel */
 /* the wall runs from the easel corner to the north corner; fill it edge to edge */
 const SLOT_N = 12, SLOT_COLS = 6, SLOT_PITCH = 1.85, SLOT_MID = 1.5;
@@ -570,7 +587,7 @@ for (const [x, z, ry] of [[0, -4.2, 0], [4.6, 3.4, Math.PI / 2]]) {
   benches.push(b);
 }
 /* guest book on a lectern just inside the entrance */
-const lect = new THREE.Group(); lect.position.set(3.0, 0, 5.3); lect.rotation.y = -2.6; scene.add(lect);
+const lect = new THREE.Group(); lect.position.set(2.2, 0, 6.25); lect.rotation.y = -2.6; scene.add(lect);   /* between the doors and the first collage */
 {
   const post = box(.12, 1.0, .12, blackM); post.position.y = .5; lect.add(post);
   const foot = box(.5, .04, .4, blackM); foot.position.y = .02; lect.add(foot);
@@ -700,6 +717,7 @@ function act(o) {
   else if (u.kind === "door") leave(false);
   else if (u.kind === "book") openBook();
   else if (u.kind === "dog") openView(u.d.src, u.d.title, "2026 · Photographed by Lilac Love", null);
+  else if (u.kind === "collage") openView(u.d.src, u.d.title, "2026 · Digital collage", null);
   else if (u.kind === "slot") { const p = slots[u.i].data; if (!p) { openPaint(); return; } openView(p.img, p.title || "Untitled", (p.name ? "by " + p.name : "by anonymous") + " · 2026", p); }
 }
 /* leaving: this page sits inside the Wix site, so the whole window goes back to the store */
@@ -854,7 +872,7 @@ $("hang").onclick = async () => {
 /* ===== intro (the doors slide open and we walk in) and loop ===== */
 function resize() { R.setSize(innerWidth, innerHeight, false); cam.aspect = innerWidth / innerHeight; cam.fov = innerWidth < innerHeight ? 78 : 66; cam.updateProjectionMatrix(); }
 addEventListener("resize", resize); resize();
-const SOLID = [{ x: 3.0, z: 5.3, hx: .3, hz: .3 }, { x: 0, z: -.4, hx: 5.1, hz: .15 }, { x: 0, z: -4.2, hx: 1.5, hz: .35 }, { x: 4.6, z: 3.4, hx: .35, hz: 1.5 }, { x: -7.2, z: 4.6, hx: .6, hz: .6 }];
+const SOLID = [{ x: 2.2, z: 6.25, hx: .3, hz: .3 }, { x: 0, z: -.4, hx: 5.1, hz: .15 }, { x: 0, z: -4.2, hx: 1.5, hz: .35 }, { x: 4.6, z: 3.4, hx: .35, hz: 1.5 }, { x: -7.2, z: 4.6, hx: .6, hz: .6 }];
 const ease = t => t < 0 ? 0 : t > 1 ? 1 : t * t * (3 - 2 * t);
 let introT = -1, lt = performance.now(), bob = 0, doorOpen = 0;
 function skipIntro() { if (started) return; introT = 99; }
@@ -904,7 +922,7 @@ function loop(now) {
 }
 $("cross").style.display = touch ? "block" : "none";
 requestAnimationFrame(loop);
-await Promise.race([Promise.all(dogLoads), new Promise(r => setTimeout(r, 1500))]);
+await Promise.race([Promise.all([...dogLoads, ...collageLoads]), new Promise(r => setTimeout(r, 1500))]);
 loadMine(); renderSlots();
 introT = 0;
 </script>
