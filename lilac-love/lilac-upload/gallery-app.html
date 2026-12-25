@@ -372,6 +372,31 @@ for (const s of [-1, 1]) {
   const holo = new THREE.Mesh(new THREE.PlaneGeometry(mw, mh), holoM); holo.position.set(0, DOOR_H / 2, -.03); holo.rotation.y = Math.PI; d.add(holo);
   d.userData.closedX = s * DOOR_W / 4; d.userData.s = s; doors.push(d);
 }
+/* past the doors there is only the store's sky: open them from inside and you see clouds, never the street.
+   It faces the room, so from the street (on the way in) it isn't drawn at all */
+{
+  const skyT = ctex(1024, 1200, (g, w, h) => {
+    const sg = g.createLinearGradient(0, 0, 0, h);
+    [["#8e98ee", 0], ["#a3abf4", .3], ["#bbb6f6", .52], ["#cdb8f3", .7], ["#a59cec", 1]].forEach(([c, o]) => sg.addColorStop(o, c));
+    g.fillStyle = sg; g.fillRect(0, 0, w, h);
+    const U = w / 3.6, X = x => (x + 1.8) * U, Y = y => (3.7 - y) * U;   /* metres in the doorway to pixels */
+    let seed = 11; const rnd = (a, b) => { seed = seed * 16807 % 2147483647; return a + seed / 2147483647 * (b - a); };
+    const glow = g.createRadialGradient(X(0), Y(1.9), 0, X(0), Y(1.9), 1.1 * U); glow.addColorStop(0, "rgba(255,246,214,.45)"); glow.addColorStop(1, "rgba(255,246,214,0)");
+    g.fillStyle = glow; g.fillRect(0, 0, w, h);
+    g.fillStyle = "#fffbe6";
+    for (let i = 0; i < 70; i++) { g.globalAlpha = rnd(.35, .9); const r = rnd(1.5, 3.5); g.fillRect(X(rnd(-1.7, 1.7)), Y(rnd(2.1, 3.6)), r, r); }
+    g.globalAlpha = 1;
+    const cloud = (cx, cy, cm, base, hi) => { const cw = cm * U, ch = cw * .34, n = Math.max(4, Math.round(cw / ch * 1.8)), P = [], ox = X(cx) - cw / 2, oy = Y(cy) - ch / 2;
+      for (let i = 0; i < n; i++) { const u = (i + .5) / n, b = Math.sin(u * Math.PI), r = ch * (.26 + .26 * b) * rnd(.85, 1.12); P.push([ox + cw * (.08 + u * .84), oy + ch * .64 - r * .55 * b, r]); }
+      const blob = (dy, col) => { g.fillStyle = col; g.beginPath(); for (const [p, q, r] of P) { g.moveTo(p + r, q + dy); g.arc(p, q + dy, r, 0, 6.283); } g.moveTo(ox + cw * .94, oy + ch * .7 + dy); g.ellipse(ox + cw / 2, oy + ch * .7 + dy, cw * .44, ch * .24, 0, 0, 6.283); g.fill(); };
+      blob(-ch * .07, hi); blob(ch * .04, base); };
+    for (const [x, y, m] of [[-.85, 3.05, 1.3], [1.05, 2.75, 1.1]]) cloud(x, y, m, "#b4b7f7", "#cfd0fb");
+    for (const [x, y, m] of [[-.8, 1.45, 1.1], [.85, 2.0, 1.0]]) cloud(x, y, m, "#f2a9df", "#ffd3f1");
+    for (const [x, y, m] of [[-1.2, .5, 1.6], [1.25, .6, 1.5], [.05, .3, 1.8], [-.45, -.05, 1.9], [.9, -.1, 1.7]]) cloud(x, y, m, "#b9b3f3", "#d9d4fb");
+  });
+  const skyDoor = new THREE.Mesh(new THREE.PlaneGeometry(3.6, 4.2), new THREE.MeshBasicMaterial({ map: skyT, toneMapped: false }));
+  skyDoor.rotation.y = Math.PI; skyDoor.position.set(0, 1.6, RD / 2 + .34); scene.add(skyDoor);
+}
 /* exit sign inside, over the entrance */
 const exitS = sign("EXIT", 1.0, .32, "#ff3a44", "900 200px 'Press Start 2P', monospace", true); exitS.position.set(0, DOOR_H + .45, -.02); wS.add(exitS);
 
@@ -763,7 +788,7 @@ function leave(walked) {
   if (!walked) { outro(); setTimeout(goStore, 1100); return; }
   /* through the doors: they slide open, the store's sky takes over before you're outside, then a button back to the shop */
   if (uiOpen) return; uiOpen = true; for (const k in keys) keys[k] = false; stickV = { x: 0, y: 0 }; endStick();
-  outro(); setTimeout(() => { const o = $("outro"); if (o.classList.contains("on")) { o.classList.add("ask"); o.setAttribute("aria-hidden", "false"); } }, 1000);
+  setTimeout(() => { outro(); setTimeout(() => { const o = $("outro"); if (o.classList.contains("on")) { o.classList.add("ask"); o.setAttribute("aria-hidden", "false"); } }, 1000); }, 300);
 }
 $("outroGo").addEventListener("click", e => { e.preventDefault(); goStore(); });
 $("outroBack").onclick = () => { const o = $("outro"); o.classList.remove("on", "ask"); o.classList.add("off"); o.setAttribute("aria-hidden", "true"); uiOpen = false; pos.z = RD / 2 - 1.3; yaw = 0; grabFocus(); };
